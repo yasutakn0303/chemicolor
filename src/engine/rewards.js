@@ -43,8 +43,19 @@ const isReg = n => !!(S.players[n] && S.players[n].pin);
 const CLASS_RANK = null;
 // 合言葉を忘れたとき：先生用コード（build.py の TEACHER_CODE_SHA256）を入れると、合言葉を決め直せる
 const TEACHER_HASH = "/*TEACHER_HASH*/";
-const TRIAL_HASH = "/*TRIAL_HASH*/";   // お試し用の先生コード（素材とコインを1回だけ渡す）
+// お試しセット：教員用コード（playtime.js の isStaff）を入れた端末では、各プレイヤーに1回だけ渡す
 const TRIAL_GIFT = {mats:5, coins:2500};
+function staffGift(p) {
+  if (!isStaff() || p.trialGift) return false;
+  ensureInv(p); new Set(LAB_FIELDS.flatMap(F => F.MATS.map(x => x.k))).forEach(k => { p.inv[k] = (p.inv[k] || 0) + TRIAL_GIFT.mats; });   // 無機・有機で同じ素材は1回だけ
+  p.coins += TRIAL_GIFT.coins; p.trialGift = today(); saveS(); return true;
+}
+function giftToast() {
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="box"><div style="font-size:40px">🎁</div><div style="font-weight:900">先生用のお試しセット</div>
+    <div style="font-size:13px;margin:6px 0">全部の素材を ${TRIAL_GIFT.mats} 個ずつ＋🪙${TRIAL_GIFT.coins} を受け取りました</div><button class="btn" id="gtOk">OK</button></div>`;
+  document.body.appendChild(m); bell([1046, 1318, 1568]); m.querySelector("#gtOk").onclick = () => { m.remove(); menu(); };
+}
 async function sha256(t) {
   if (!(window.crypto && crypto.subtle)) return "";
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
@@ -245,6 +256,7 @@ menu = function () {
   $("nRank").onclick = () => ranking(cur && CH.includes(cur) ? cur.id : "total"); $("nGacha").onclick = gacha; $("nMy").onclick = () => mypage(); $("nLab").onclick = () => lab();
   stage.querySelectorAll(".cc").forEach(b => { const c = CH[+b.dataset.i], s = p.best[c.id]; if (s) { b.querySelector(".best")?.remove(); b.insertAdjacentHTML("afterbegin", `<span class="best">${s.toLocaleString()}pt</span>`); } });
   dailyBonus();
+  if (staffGift(p)) giftToast();   // 教員用コードを入れた端末では、各プレイヤーに1回だけお試しセット
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -602,15 +614,15 @@ async function teacherTools() {
   m.querySelector("#tdNo").onclick = () => m.remove();
   m.querySelector("#tdOk").onclick = async () => {
     if (Date.now() < resetLock) { m.querySelector("#tdm").textContent = "しばらく待ってからもう一度"; return; }
-    const code = m.querySelector("#tdc").value.trim().toUpperCase();
-    const h = await sha256("chemicolor-teacher|" + code), ht = await sha256("chemicolor-trial|" + code);
+    const raw = m.querySelector("#tdc").value.trim(), code = raw.toUpperCase();
+    const h = await sha256("chemicolor-teacher|" + code), hs = await sha256("chemicolor-staff|" + raw.toLowerCase());
     if (!h) { m.querySelector("#tdm").textContent = "https のページで開いてください"; return; }
-    if (ht === TRIAL_HASH) {
-      // お試し用：このプレイヤーに1回だけ、全分野の素材を5個ずつ＋コイン2500
-      if (p.trialGift) { m.querySelector("#tdm").textContent = "このプレイヤーはもう受け取っています"; return; }
-      new Set(LAB_FIELDS.flatMap(F => F.MATS.map(x => x.k))).forEach(k => { p.inv[k] = (p.inv[k] || 0) + TRIAL_GIFT.mats; });   // 無機・有機で同じ素材は1回だけ
-      p.coins += TRIAL_GIFT.coins; p.trialGift = today(); saveS(); m.remove(); bell([1046, 1318, 1568]);
-      return lab(`🎁 お試しセット：全部の素材を ${TRIAL_GIFT.mats} 個ずつ＋🪙${TRIAL_GIFT.coins} を受け取りました`);
+    if (hs === STAFF_HASH) {
+      // 教員用コード：この端末は時間の制限なし＋このプレイヤーに1回だけお試しセット
+      try { localStorage.setItem(STAFF_KEY, hs); } catch (e) {}
+      m.remove();
+      if (staffGift(p)) return lab(`🎁 お試しセット：全部の素材を ${TRIAL_GIFT.mats} 個ずつ＋🪙${TRIAL_GIFT.coins} を受け取りました（時間の制限もなし）`);
+      return lab("👩‍🏫 教員用コード：このプレイヤーはお試しセットを受け取りずみです（時間の制限はなし）");
     }
     if (h !== TEACHER_HASH) {
       if (++resetMiss >= 5) { resetLock = Date.now() + 60000; resetMiss = 0; }
