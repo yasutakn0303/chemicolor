@@ -657,8 +657,11 @@ function recipeCard(r) {
     ${done || hinted ? `<div>${condIcons(r)}</div>` : ""}
     <div class="hint" style="margin-top:8px">💡 ${r.hint}${done || hinted ? "" : `（材料 ${Object.keys(r.inp).length} 種類）`}</div>
     ${done ? `<ul class="rinfo">${it.info.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}
-    ${routes.length > 1 ? `<div class="routes"><b>${it.nm}の作り方 ${routes.length} 通り</b>（見つけた ${routes.filter(x => p.recipes[x.id]).length}）
-      ${routes.map((x, i) => `<div class="${x === r ? "me" : ""}">${NUM[i]} ${p.recipes[x.id] ? `${sideHTML(x.inp)}　<small>${x.hint}</small>` : `？　<small>${p.hints && p.hints[x.id] ? x.hint : "まだ見つけていない"}</small>`}</div>`).join("")}</div>` : ""}
+    ${routes.length > 1 ? `<div class="routes"><b>${it.nm}の作り方 ${routes.length} 通り</b>（見つけた ${routes.filter(x => p.recipes[x.id]).length}）<small>　タップで切りかえ</small>
+      ${routes.map((x, i) => { const known = p.recipes[x.id] || p.hints && p.hints[x.id];
+        // ほかの作り方も、ここから開ける（見つけた・ヒントずみ → その作り方のカードへ／まだ → その場で材料を見る）
+        return `<div class="rrow ${x === r ? "me" : ""}" ${x === r ? "" : `data-rt2="${x.id}"`}><span class="rtx">${NUM[i]} ${known ? `${sideHTML(x.inp)}　<small>${x.hint}</small>` : `？　<small>まだ見つけていない</small>`}</span>
+          ${x !== r && !known ? `<button class="rbuy" data-rb="${x.id}">🔍 見る（🪙${HINT_COST}）</button>` : x !== r ? `<span class="rgo">▶</span>` : ""}</div>`; }).join("")}</div>` : ""}
     ${done || hinted ? `<div style="font-size:12px;color:var(--sub);font-weight:700;margin-top:6px">${can ? "今の材料で作れる！" : `材料が足りない（${needText(r)}）`}</div>
         ${can ? `<button class="btn" id="rcGo">⚗️ このレシピで合成する</button><button class="btn sub" id="rcSet">材料をセットするだけ</button>` : `<button class="btn" id="rcSet">⚗️ 材料をセット</button>`}`
       : `<button class="btn" id="rcHint" style="background:var(--sun);color:var(--ink);box-shadow:0 5px 0 #d9951a">🔍 材料を見る（🪙${HINT_COST}）</button>`}
@@ -668,6 +671,9 @@ function recipeCard(r) {
   if (m.querySelector("#rcSet")) m.querySelector("#rcSet").onclick = () => { m.remove();
     slot = Object.fromEntries(Object.keys(r.inp).map(k => [k, 1])); lab(can ? "" : `🤏 材料が足りない：${needText(r)} が必要`); stage.querySelector(".panel").scrollTop = 0; };
   if (m.querySelector("#rcHint")) m.querySelector("#rcHint").onclick = () => { m.remove(); buyHint(r); };
+  // ほかの作り方へ
+  m.querySelectorAll("[data-rb]").forEach(b => b.onclick = e => { e.stopPropagation(); m.remove(); buyHint(RECIPES.find(x => x.id === b.dataset.rb)); });
+  m.querySelectorAll("[data-rt2]").forEach(b => b.onclick = () => { m.remove(); recipeCard(RECIPES.find(x => x.id === b.dataset.rt2)); });
   // 作れるときは、ボタン1つで材料をセットして合成まで
   if (m.querySelector("#rcGo")) m.querySelector("#rcGo").onclick = () => { m.remove(); slot = Object.fromEntries(Object.keys(r.inp).map(k => [k, 1])); mix(r); };
 }
