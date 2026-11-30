@@ -62,10 +62,12 @@ function ensureInv(p, F = FIELD) {
   if (F && !p.started[F.id]) { p.started[F.id] = 1; Object.entries(F.STARTER).forEach(([k, n]) => p.inv[k] = (p.inv[k] || 0) + n); }
 }
 // info：ⓘ ボタンをつけて、名前を省略せずに出す（合成ラボ用）
+// カード用の小さなしずく：SVG（4要素）ではなく CSS の1要素で描く（合成ラボはカードが多いので軽くする）
+const dropS = c => `<i class="dp${HEX[c] && !["白", "無色"].includes(c) ? "" : " ln"}" style="--c:${HEX[c] || "#fff"}"></i>`;
 function itemCard(k, n, extra = "", info = false) {
   const it = ITEM[k] || ALL_ITEM[k];
   const name = info ? it.nm.replace(/（触媒）/, "") : it.nm.length > 7 ? it.nm.slice(0, 7) + "…" : it.nm;
-  return `<div class="st ${it.r || "P"}" ${extra}>${it.r ? `<span class="rr">${it.r}</span>` : it.cat !== LAB_TABS[0] && it.cat !== "素材" ? `<span class="rr" style="color:var(--mint)">${it.cat}</span>` : ""}${n != null ? `<span class="cnt">×${n}</span>` : ""}${info ? `<span class="inf">i</span>` : ""}${drop(it.c, 16)}<div class="f">${it.fm}</div><div class="nmx">${name}</div></div>`;
+  return `<div class="st ${it.r || "P"}" ${extra}>${it.r ? `<span class="rr">${it.r}</span>` : it.cat !== LAB_TABS[0] && it.cat !== "素材" ? `<span class="rr" style="color:var(--mint)">${it.cat}</span>` : ""}${n != null ? `<span class="cnt">×${n}</span>` : ""}${info ? `<span class="inf">i</span>` : ""}${dropS(it.c)}<div class="f">${it.fm}</div><div class="nmx">${name}</div></div>`;
 }
 function detailHTML(k) {
   const it = ITEM[k] || ALL_ITEM[k];

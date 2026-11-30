@@ -7,6 +7,7 @@
 ・総合版   = エンジン ＋ 共通データ ＋ 分野（無機・有機・高分子）ごとの単元＆合成ラボ ＋ 報酬（ランキング・ガチャ・ラボ）
               分野はメニューのタブで切り替える。各分野のデータは別々の関数の中に入れるので、同じ名前の定数があってもぶつからない。
 """
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -77,10 +78,17 @@ def build(out, title, kind):
         s = must_replace(s, "\nmenu();\n</script>", "\n" + read("engine/rewards.js") + "\n" + read("engine/lab-fx.js") + "\nmenu();\n</script>")
         s = must_replace(s, '$("homeBtn").onclick = menu;', '$("homeBtn").onclick = () => menu();')
         s = must_replace(s, "/*TEACHER_HASH*/", TEACHER_CODE_SHA256)
-    s = minify(s)
+    s = minify(minify_css(s))
     DIST.mkdir(exist_ok=True)
     (DIST / out).write_text(s, encoding="utf-8")
     print(f"✔ dist/{out}  ({len(s)//1024} KB)")
+
+def minify_css(s):
+    """<style> の中だけを詰める：/* */ コメントを消し、{ } ; , > のまわりの空白をとる（"Zen Maru Gothic" のような文字列の中の空白は残る）"""
+    a = s.index("<style>") + len("<style>"); b = s.index("</style>", a)
+    css = re.sub(r"/\*.*?\*/", "", s[a:b], flags=re.S)
+    css = re.sub(r"\s*([{};,>])\s*", r"\1", css).replace(";}", "}")
+    return s[:a] + css.strip() + s[b:]
 
 def minify(s):
     """配信するファイルを軽くする（安全な範囲だけ）：行頭の字下げ・空行・行全体の // コメントを取りのぞく。
