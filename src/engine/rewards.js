@@ -660,7 +660,7 @@ function recipeCard(r) {
     ${routes.length > 1 ? `<div class="routes"><b>${it.nm}の作り方 ${routes.length} 通り</b>（見つけた ${routes.filter(x => p.recipes[x.id]).length}）
       ${routes.map((x, i) => `<div class="${x === r ? "me" : ""}">${NUM[i]} ${p.recipes[x.id] ? `${sideHTML(x.inp)}　<small>${x.hint}</small>` : `？　<small>${p.hints && p.hints[x.id] ? x.hint : "まだ見つけていない"}</small>`}</div>`).join("")}</div>` : ""}
     ${done || hinted ? `<div style="font-size:12px;color:var(--sub);font-weight:700;margin-top:6px">${can ? "今の材料で作れる！" : `材料が足りない（${needText(r)}）`}</div>
-        <button class="btn" id="rcSet">材料をセット</button>`
+        ${can ? `<button class="btn" id="rcGo">⚗️ このレシピで合成する</button><button class="btn sub" id="rcSet">材料をセットするだけ</button>` : `<button class="btn" id="rcSet">⚗️ 材料をセット</button>`}`
       : `<button class="btn" id="rcHint" style="background:var(--sun);color:var(--ink);box-shadow:0 5px 0 #d9951a">🔍 材料を見る（🪙${HINT_COST}）</button>`}
     <button class="btn sub" id="rcNo">とじる</button></div>`;
   document.body.appendChild(m);
@@ -668,6 +668,8 @@ function recipeCard(r) {
   if (m.querySelector("#rcSet")) m.querySelector("#rcSet").onclick = () => { m.remove();
     slot = Object.fromEntries(Object.keys(r.inp).map(k => [k, 1])); lab(can ? "" : `🤏 材料が足りない：${needText(r)} が必要`); stage.querySelector(".panel").scrollTop = 0; };
   if (m.querySelector("#rcHint")) m.querySelector("#rcHint").onclick = () => { m.remove(); buyHint(r); };
+  // 作れるときは、ボタン1つで材料をセットして合成まで
+  if (m.querySelector("#rcGo")) m.querySelector("#rcGo").onclick = () => { m.remove(); slot = Object.fromEntries(Object.keys(r.inp).map(k => [k, 1])); mix(r); };
 }
 const HINT_COST = 50;
 const outNames = r => Object.keys(r.out).filter(k => !ITEM[k].mat || Object.keys(r.out).length === 1).map(k => ITEM[k].nm).join(" ＋ ");
@@ -684,7 +686,11 @@ function buyHint(r) {
   m.querySelector("#hNo").onclick = () => m.remove();
   if (ok) m.querySelector("#hOk").onclick = () => {
     p.coins -= HINT_COST; p.hints = p.hints || {}; p.hints[r.id] = today(); p.hintUsed = (p.hintUsed || 0) + 1;
-    const b = autoBadges(); saveS(); m.remove(); bell([880, 1175]); lab(`🔍 ヒント：${Object.keys(r.inp).map(k => ITEM[k].fm).join(" ＋ ")} → ${outNames(r)}`); badgeToast(b);
+    const b = autoBadges(); saveS(); m.remove(); bell([880, 1175]);
+    // 見たレシピの材料を、そのまま材料の欄にセットする（さがさなくてよい）
+    slot = Object.fromEntries(Object.keys(r.inp).map(k => [k, 1]));
+    lab(`🔍 ${Object.keys(r.inp).map(k => ITEM[k].fm).join(" ＋ ")} → ${outNames(r)}　${canMake(p, r) ? "材料をセットしました。「合成する！」を押そう" : `材料をセットしました（足りない：${needText(r)} が必要）`}`);
+    stage.querySelector(".panel").scrollTop = 0; badgeToast(b);
   };
 }
 // 同じ材料の組み合わせで条件がちがうレシピ（例：エタノール＋濃硫酸の 130℃／170℃）は、どちらで反応させるか選ぶ
