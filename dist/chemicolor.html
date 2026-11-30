@@ -472,6 +472,11 @@ text-shadow:0 0 12px #ffe28a,0 4px 0 #ff6b5b,0 8px 0 #2a1638;animation:szoom .6s
 .srring.r2{animation-delay:.45s;border-color:#ffe28a}
 .ssrbig{font-size:84px;background:linear-gradient(90deg,#ff5b5b,#ffc93c,#6fe36f,#3dc8ff,#8b6cff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
 -webkit-text-stroke:2px #fff}
+.rrow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:4px 6px;margin:2px -6px;border-radius:8px}
+.rrow[data-rt2]{cursor:pointer}.rrow[data-rt2]:active{background:#e3ecf9}
+.rbuy{margin-left:auto;border:0;border-radius:999px;background:var(--sun);color:var(--ink);font:inherit;font-size:11px;font-weight:900;padding:3px 10px;cursor:pointer;box-shadow:0 2px 0 #d9951a}
+.rgo{margin-left:auto;color:var(--mint);font-weight:900}
+.rtx{flex:1;min-width:0}.rtx sub{font-size:.7em}
 </style>
 </head>
 <body>
@@ -3248,8 +3253,10 @@ ${done ? `<div class="eqbig">${eqHTML(r)}</div>`
 ${done || hinted ? `<div>${condIcons(r)}</div>` : ""}
 <div class="hint" style="margin-top:8px">💡 ${r.hint}${done || hinted ? "" : `（材料 ${Object.keys(r.inp).length} 種類）`}</div>
 ${done ? `<ul class="rinfo">${it.info.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}
-${routes.length > 1 ? `<div class="routes"><b>${it.nm}の作り方 ${routes.length} 通り</b>（見つけた ${routes.filter(x => p.recipes[x.id]).length}）
-${routes.map((x, i) => `<div class="${x === r ? "me" : ""}">${NUM[i]} ${p.recipes[x.id] ? `${sideHTML(x.inp)}　<small>${x.hint}</small>` : `？　<small>${p.hints && p.hints[x.id] ? x.hint : "まだ見つけていない"}</small>`}</div>`).join("")}</div>` : ""}
+${routes.length > 1 ? `<div class="routes"><b>${it.nm}の作り方 ${routes.length} 通り</b>（見つけた ${routes.filter(x => p.recipes[x.id]).length}）<small>　タップで切りかえ</small>
+${routes.map((x, i) => { const known = p.recipes[x.id] || p.hints && p.hints[x.id];
+return `<div class="rrow ${x === r ? "me" : ""}" ${x === r ? "" : `data-rt2="${x.id}"`}><span class="rtx">${NUM[i]} ${known ? `${sideHTML(x.inp)}　<small>${x.hint}</small>` : `？　<small>まだ見つけていない</small>`}</span>
+${x !== r && !known ? `<button class="rbuy" data-rb="${x.id}">🔍 見る（🪙${HINT_COST}）</button>` : x !== r ? `<span class="rgo">▶</span>` : ""}</div>`; }).join("")}</div>` : ""}
 ${done || hinted ? `<div style="font-size:12px;color:var(--sub);font-weight:700;margin-top:6px">${can ? "今の材料で作れる！" : `材料が足りない（${needText(r)}）`}</div>
 ${can ? `<button class="btn" id="rcGo">⚗️ このレシピで合成する</button><button class="btn sub" id="rcSet">材料をセットするだけ</button>` : `<button class="btn" id="rcSet">⚗️ 材料をセット</button>`}`
 : `<button class="btn" id="rcHint" style="background:var(--sun);color:var(--ink);box-shadow:0 5px 0 #d9951a">🔍 材料を見る（🪙${HINT_COST}）</button>`}
@@ -3259,6 +3266,8 @@ m.querySelector("#rcNo").onclick = () => m.remove();
 if (m.querySelector("#rcSet")) m.querySelector("#rcSet").onclick = () => { m.remove();
 slot = Object.fromEntries(Object.keys(r.inp).map(k => [k, 1])); lab(can ? "" : `🤏 材料が足りない：${needText(r)} が必要`); stage.querySelector(".panel").scrollTop = 0; };
 if (m.querySelector("#rcHint")) m.querySelector("#rcHint").onclick = () => { m.remove(); buyHint(r); };
+m.querySelectorAll("[data-rb]").forEach(b => b.onclick = e => { e.stopPropagation(); m.remove(); buyHint(RECIPES.find(x => x.id === b.dataset.rb)); });
+m.querySelectorAll("[data-rt2]").forEach(b => b.onclick = () => { m.remove(); recipeCard(RECIPES.find(x => x.id === b.dataset.rt2)); });
 if (m.querySelector("#rcGo")) m.querySelector("#rcGo").onclick = () => { m.remove(); slot = Object.fromEntries(Object.keys(r.inp).map(k => [k, 1])); mix(r); };
 }
 const HINT_COST = 50;
