@@ -541,7 +541,7 @@ function lab(msg = "") {
     ${!owned.length ? `<div class="empty">この種類の素材はありません</div>` : ""}
     <div class="empty" id="lnone" hidden>見つかりません</div>
     ${[["mat", "🎁 ガチャの素材", mats], ["prod", "⚗️ つくった物質", prods]].filter(x => x[2].length).map(([id, t, ks]) =>
-      `<div class="lsec ${ui[id] ? "open" : ""}" data-open="${ui[id] ? 1 : 0}"><button class="sub3 tog" data-tg="${id}">${t}（${ks.length}）<span>${ui[id] ? "▲ たたむ" : "▼ ひらく"}</span></button>${cards(ks)}</div>`).join("")}
+      `<div class="lsec ${ui[id] ? "open" : ""}" data-open="${ui[id] ? 1 : 0}" data-sec="${id}"><button class="sub3 tog" data-tg="${id}">${t}（${ks.length}）<span>${ui[id] ? "▲ たたむ" : "▼ ひらく"}</span></button>${ui[id] || labQ ? cards(ks) : ""}</div>`).join("")}
     <div class="sec">レシピ帳　${found}/${RECIPES.length}</div>
     <div class="rbar"><i style="width:${found / RECIPES.length * 100}%"></i></div>
     <div class="tabs">${LAB_TABS.map(t => `<button data-rt="${t}" class="${recTab === t ? "on" : ""}">${t} ${RECIPES.filter(r => recCat(r) === t && p.recipes[r.id]).length}/${RECIPES.filter(r => recCat(r) === t).length}</button>`).join("")}</div>
@@ -554,20 +554,24 @@ function lab(msg = "") {
     <button class="btn sub" id="bk">メニューへ</button>
     <div style="text-align:center;margin-top:10px"><button id="tdbg" class="tdbg">🔧 先生用${p.teacher ? "（確認モード）" : ""}</button></div></div>`;
   // 素材カード：タップで選ぶ／もう一度タップで外す。解説は ⓘ だけ（スクロールで開かないように長押しはやめた）
-  stage.querySelectorAll(".stk .st[data-k]").forEach(c => c.onclick = e => {
+  const onCard = c => c.onclick = e => {
     const k = c.dataset.k;
     if (e.target.closest(".inf")) return showDetail(k);
     slot[k] ? delete slot[k] : slot[k] = 1; bell([880], .05, .04);
     refreshSlot();
-  });
+  };
+  stage.querySelectorAll(".stk .st[data-k]").forEach(onCard);
   refreshSlot();
+  // たたんだ欄のカードは最初は作らない。検索を始めたら、その欄のカードを足す（入力欄は描き直さないので、日本語入力が切れない）
+  const fillSecs = () => stage.querySelectorAll(".lsec").forEach(sec => { if (sec.querySelector(".stk")) return;
+    sec.insertAdjacentHTML("beforeend", cards(sec.dataset.sec === "mat" ? mats : prods)); sec.querySelectorAll(".st[data-k]").forEach(onCard); });
   stage.querySelectorAll("[data-lf]").forEach(b => b.onclick = () => { labFilter = b.dataset.lf; const y = stage.querySelector(".panel").scrollTop; lab(); stage.querySelector(".panel").scrollTop = y; });
   stage.querySelectorAll("[data-rt]").forEach(b => b.onclick = () => { recTab = b.dataset.rt; const y = stage.querySelector(".panel").scrollTop; lab(); stage.querySelector(".panel").scrollTop = y; });
   stage.querySelectorAll("[data-rr]").forEach(b => b.onclick = () => { recRar = b.dataset.rr; const y = stage.querySelector(".panel").scrollTop; lab(); stage.querySelector(".panel").scrollTop = y; });
   stage.querySelectorAll("[data-lfd]").forEach(b => b.onclick = () => { setField(b.dataset.lfd); S.labField = FIELD.id; saveS(); slot = {}; recTab = null; labQ = ""; lab(); });
   stage.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => { ui[b.dataset.tg] = ui[b.dataset.tg] ? 0 : 1; saveS(); const y = stage.querySelector(".panel").scrollTop; lab(); stage.querySelector(".panel").scrollTop = y; });
   $("lmini").onclick = () => { ui.mini = ui.mini ? 0 : 1; saveS(); const y = stage.querySelector(".panel").scrollTop; lab(); stage.querySelector(".panel").scrollTop = y; };
-  $("lq").oninput = e => { labQ = e.target.value; applyLabSearch(); };
+  $("lq").oninput = e => { labQ = e.target.value; if (labQ) fillSecs(); applyLabSearch(); };
   applyLabSearch();
   stage.querySelectorAll(".rt[data-r]").forEach(b => b.onclick = () => recipeCard(RECIPES.find(x => x.id === b.dataset.r)));
   $("clr").onclick = () => { slot = {}; lab(); };
@@ -641,7 +645,7 @@ function recipeTile(p, r) {
   const rs = routesOf(r), no = rs.length > 1 ? `<span class="rn">${NUM[rs.indexOf(r)] || ""}</span>` : "";
   const rar = r.rar !== "N" ? `<span class="rrar ${r.rar}">${r.rar}</span>` : "";
   return done
-    ? `<button class="rt ok rar-${r.rar}" data-r="${r.id}" style="--bg:${HEX[it.c] && !["白", "無色"].includes(it.c) ? pastel(it.c) : "#eef6ff"}">${no}${rar}${can ? `<span class="go">▶</span>` : ""}${drop(it.c, 16)}<b>${it.fm}</b><small>${it.nm}</small></button>`
+    ? `<button class="rt ok rar-${r.rar}" data-r="${r.id}" style="--bg:${HEX[it.c] && !["白", "無色"].includes(it.c) ? pastel(it.c) : "#eef6ff"}">${no}${rar}${can ? `<span class="go">▶</span>` : ""}${dropS(it.c)}<b>${it.fm}</b><small>${it.nm}</small></button>`
     : `<button class="rt ${hinted ? "hinted" : ""} rar-${r.rar}" data-r="${r.id}">${no}${rar}${hinted ? `<span class="go">💡</span>` : ""}<span class="q">？</span><small>${it.nm}</small></button>`;
 }
 // タイルをタップしたときの小さな画面
