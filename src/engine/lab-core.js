@@ -49,7 +49,7 @@ FIELDS.forEach(f => {
 const mainItem = r => r._main, recCat = r => r._cat;
 
 // --- ガチャ設定（たくさん引けるように）。素材は今の分野のもの（高分子は無機・有機の素材も出る）
-const RATE = {N:.70, R:.22, SR:.07, SSR:.01}, GACHA_COST = 50, PER_PULL = 5;
+const RATE = {N:.70, R:.22, SR:.079, SSR:.001}, GACHA_COST = 50, PER_PULL = 5;
 function pull(forceR, F = FIELD) {
   const x = Math.random(), r = forceR || (x < RATE.SSR ? "SSR" : x < RATE.SSR + RATE.SR ? "SR" : x < RATE.SSR + RATE.SR + RATE.R ? "R" : "N");
   // SSR は経路の終わりの物質（高分子のようにラボのない分野は、ラボのある分野の SSR から）

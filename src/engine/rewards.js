@@ -416,7 +416,7 @@ function gacha() {
     <div class="gacha"><div class="machine" id="cap">🫧</div></div>
     <div class="coin" style="margin-bottom:6px">所持 🪙 <span id="cn">${p.coins}</span></div>
     <div style="display:flex;gap:8px"><button class="btn" id="p1">1回（🪙${GACHA_COST}）</button><button class="btn" id="p10" style="background:var(--lav);box-shadow:0 5px 0 #2557c9">10連（🪙${GACHA_COST * 10}）</button></div>
-    <div style="font-size:11px;color:var(--sub);margin-top:8px">1枚ごとの確率：N 70%・R 22%・SR 7%・<b style="color:#d4a017">SSR 1%</b>（合成経路の終わりの物質がいきなり出る！）　／　10連はSR以上 1枚確定！</div>
+    <div style="font-size:11px;color:var(--sub);margin-top:8px">1枚ごとの確率：N 70%・R 22%・SR 7.9%・<b style="color:#d4a017">SSR 0.1%</b>（合成経路の終わりの物質がいきなり出る！）　／　10連はSR以上 1枚確定！</div>
     <button class="btn sub" id="lb">⚗️ 合成ラボへ</button>
     <button class="btn sub" id="bk">メニューへ</button></div>`;
   $("bk").onclick = toMenu; $("lb").onclick = () => lab();
