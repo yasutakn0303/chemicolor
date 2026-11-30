@@ -22,10 +22,13 @@ SAVE_KEY = "chemicolor-rank-v1"   # 変えない（生徒の記録が消える�
 # 合言葉を忘れたときに使う「先生用コード」のハッシュ（SHA-256。コードそのものはここに書かない）
 #   変えるとき： python3 -c "import hashlib;print(hashlib.sha256(('chemicolor-teacher|'+'新しいコード').encode()).hexdigest())"
 TEACHER_CODE_SHA256 = "f390e3d6bb1b409a2afa9eef9f670a141c64094c068030ae7edf4d17422a6c00"
-# お試し用の先生コード（ほかの先生に試してもらう用）のハッシュ。合成ラボの「🔧 先生用」に入れると、
-# そのプレイヤーに1回だけ「全素材5個ずつ＋コイン2500」を渡す（合言葉のリセットや確認モードには使えない）
-#   変えるとき： python3 -c "import hashlib;print(hashlib.sha256(('chemicolor-trial|'+'新しいコード').encode()).hexdigest())"
-TRIAL_CODE_SHA256 = "689c430381ee8a0e1fc550ca7a8aac4f87d638b5e0dc50ed2a64b6810dcfdaab"
+# 教員用コード（ほかの先生に配る用。お試し用コードもこれにまとめた）のハッシュ。コードそのものはここに書かない
+#   ・入れた端末（ブラウザ）は、遊べる時間の制限なし（基本版・総合版の両方）
+#   ・総合版では、その端末の各プレイヤーに1回だけ「お試しセット」（全素材5個ずつ＋コイン2500）
+#   ・合言葉のリセットや合成ラボの確認モードには使えない（それは TEACHER_CODE_SHA256）
+#   変えるとき： python3 -c "import hashlib;print(hashlib.sha256(('chemicolor-staff|'+'新しいコード（小文字）').encode()).hexdigest())"
+#   変えると、今まで入れていた先生の端末も、もう一度入れ直しになる
+STAFF_CODE_SHA256 = "a43e75335a35bbdc84e14a04d1f3115a71570cc0c220244927731aa825db45e5"
 
 EDITIONS = [
     # 出力ファイル名,     タイトル,                                種類
@@ -57,7 +60,7 @@ def build(out, title, kind):
     s = read("engine/base.html")
     s = s.replace("/*TITLE*/", title)
     # 構造式の部品は総合版だけで使う（基本版には入れない）
-    s = must_replace(s, "/*COMMON*/", read("data/common.js") + "\n" + read("data/schedule.js") + "\n" + read("engine/playtime.js")
+    s = must_replace(s, "/*COMMON*/", read("data/common.js") + "\n" + read("data/schedule.js") + "\n" + read("engine/playtime.js").replace("/*STAFF_HASH*/", STAFF_CODE_SHA256)
                      + ("" if kind == "basic" else "\n" + read("engine/struct.js")))
     if kind == "basic":
         s = must_replace(s, "/*DATA*/", read("data/inorganic.js"))
@@ -74,7 +77,6 @@ def build(out, title, kind):
         s = must_replace(s, "\nmenu();\n</script>", "\n" + read("engine/rewards.js") + "\n" + read("engine/lab-fx.js") + "\nmenu();\n</script>")
         s = must_replace(s, '$("homeBtn").onclick = menu;', '$("homeBtn").onclick = () => menu();')
         s = must_replace(s, "/*TEACHER_HASH*/", TEACHER_CODE_SHA256)
-        s = must_replace(s, "/*TRIAL_HASH*/", TRIAL_CODE_SHA256)
     s = minify(s)
     DIST.mkdir(exist_ok=True)
     (DIST / out).write_text(s, encoding="utf-8")

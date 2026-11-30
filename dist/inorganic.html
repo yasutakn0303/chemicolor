@@ -16,7 +16,7 @@ background:linear-gradient(160deg,#fff6dc 0%,#e6f3ff 55%,#dcf7ef 100%);user-sele
 .pop{font-family:"Mochiy Pop One","Zen Maru Gothic",sans-serif;font-weight:400}
 #tint{position:fixed;inset:0;opacity:0;transition:opacity .5s;z-index:0}
 #deco{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-#deco span{position:absolute;bottom:-40px;opacity:.55;animation:float linear infinite}
+#deco span{position:absolute;bottom:-40px;opacity:.55;animation:float linear infinite;will-change:transform}
 @keyframes float{to{transform:translateY(-115vh) rotate(200deg)}}
 #app{position:relative;z-index:1;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;
 padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px)}
@@ -127,6 +127,7 @@ background:var(--pink);color:#fff;box-shadow:0 5px 0 #c9483a}
 .stamp2{white-space:nowrap}
 .tubecard .stamp2{top:auto;bottom:64px;left:auto;right:8px;transform:rotate(-10deg);font-size:24px;padding:2px 12px}
 .kyotsu{display:inline-block;background:#fff;color:var(--pink);border:3px solid var(--pink);font-weight:900;border-radius:999px;padding:4px 14px;font-size:15px;transform:rotate(-3deg)}
+.ptbtn{border:0;background:#eef3fb;border-radius:999px;font:inherit;font-size:11px;font-weight:900;color:var(--sub);padding:3px 10px;cursor:pointer;vertical-align:middle}
 .ptime{font-size:12px;font-weight:900;color:var(--ink);background:#fff;border-radius:14px;padding:6px 12px;margin:-4px auto 12px;line-height:1.6;box-shadow:0 3px 0 #d6e4f7;display:inline-block}.ptime b{display:block;color:var(--mint)}
 .kyotsu b{font-family:Quicksand;font-size:22px}
 .cc{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 8px !important}
@@ -241,6 +242,7 @@ enabled: true,          // true にすると時間の制限がかかる（false�
 weekly: [],
 extra: [
 {date: "2026-11-28", from: "09:30", to: "10:10"},   // 授業で配布（お試し）
+{date: "2026-12-01", from: "08:40", to: "10:30"},
 ],
 off: [],
 };
@@ -283,6 +285,36 @@ if (w) return {ok: false, next: `${k === 0 ? "今日" : k === 1 ? "明日" : WD[
 }
 return {ok: false, next: ""};
 }
+const STAFF_HASH = "a43e75335a35bbdc84e14a04d1f3115a71570cc0c220244927731aa825db45e5", STAFF_KEY = "chemicolor-staff";
+const isStaff = () => { try { return localStorage.getItem(STAFF_KEY) === STAFF_HASH; } catch (e) { return false; } };
+let staffMiss = 0, staffLock = 0;
+async function staffHash(code) {
+if (!(window.crypto && crypto.subtle)) return null;
+const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("chemicolor-staff|" + code));
+return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function staffEntry() {
+run++; $("hdr").style.display = "none";
+stage.innerHTML = `<div class="result" style="text-align:center">
+<div style="font-size:44px">👩‍🏫</div><h2>教員用コード</h2>
+<div style="font-size:12px;color:var(--sub);margin-bottom:8px">入れると、この端末では時間に関係なくいつでも使えます<br>（総合版では、プレイヤーごとに1回「お試しセット」：全部の素材5個ずつ＋🪙2500）</div>
+<input class="inp" id="stc" type="password" autocomplete="off" autocapitalize="none" placeholder="教員用コード" style="max-width:260px">
+<div class="lmsg" id="stm" style="min-height:1.4em"></div>
+<button class="btn" id="stOk">OK</button><button class="btn sub" id="stNo">もどる</button></div>`;
+$("stNo").onclick = () => menu();
+$("stOk").onclick = async () => {
+if (Date.now() < staffLock) { $("stm").textContent = "しばらく待ってからもう一度"; return; }
+const h = await staffHash($("stc").value.trim().toLowerCase());
+if (!h) { $("stm").textContent = "https のページで開いてください"; return; }
+if (h !== STAFF_HASH) { if (++staffMiss >= 5) { staffLock = Date.now() + 60000; staffMiss = 0; } $("stm").textContent = "コードがちがいます"; $("stc").value = ""; return; }
+try { localStorage.setItem(STAFF_KEY, h); } catch (e) {}
+menu();
+};
+}
+document.addEventListener("click", e => {
+if (e.target.closest("#ptOff")) { try { localStorage.removeItem(STAFF_KEY); } catch (x) {} menu(); }
+else if (e.target.closest("#ptStaff")) staffEntry();
+});
 const hmS = t => t.replace(/^0/, "");
 const scheduleText = () => {
 const n = jstNow();   // 終わった日・時間は出さない
@@ -293,11 +325,12 @@ return [...wk, ...ex].join("　／　");
 };
 function playBadge() {
 if (!PLAYTIME.enabled) return "";
+if (isStaff()) return `<div class="ptime">👩‍🏫 先生モード：時間の制限なし <button class="ptbtn" id="ptOff">解除</button></div>`;
 const s = playStatus();
-return `<div class="ptime">⏰ 遊べる時間：${scheduleText()}${s.ok && s.left != null ? `<b>あと ${s.left >= 60 ? `${Math.floor(s.left / 60)}時間${s.left % 60}分` : `${s.left}分`}（${hmText(s.until)} まで）</b>` : ""}</div>`;
+return `<div class="ptime">⏰ 遊べる時間：${scheduleText() || "先生からのお知らせを待ってね"} <button class="ptbtn" id="ptStaff">👩‍🏫</button>${s.ok && s.left != null ? `<b>あと ${s.left >= 60 ? `${Math.floor(s.left / 60)}時間${s.left % 60}分` : `${s.left}分`}（${hmText(s.until)} まで）</b>` : ""}</div>`;
 }
 function playLocked() {
-if (!PLAYTIME.enabled) return false;
+if (!PLAYTIME.enabled || isStaff()) return false;
 if (!PT.ready) { PT.waiting = () => menu(); showLock(null); return true; }
 const s = playStatus();
 if (s.ok) return false;
@@ -311,7 +344,8 @@ stage.innerHTML = s ? `<div class="result" style="text-align:center">
 ${s.next ? `<div class="title-b">次は <b>${s.next}</b> から</div>` : `<div class="title-b">次に遊べる日は、先生からのお知らせを待ってね</div>`}
 ${scheduleText() ? `<div class="ptime" style="margin-top:8px">⏰ 遊べる時間<br>${scheduleText().replace(/　／　/g, "<br>")}</div>` : ""}
 <div style="font-size:12px;color:var(--sub);margin-top:10px">記録はこの端末に残っています。時間になったら、また遊ぼう！</div>
-<button class="btn sub" id="ptRe">もう一度たしかめる</button></div>`
+<button class="btn sub" id="ptRe">もう一度たしかめる</button>
+<button class="ptbtn" id="ptStaff" style="margin-top:14px">👩‍🏫 教員用コード</button></div>`
 : `<div class="result" style="text-align:center"><div style="font-size:40px">⏳</div><h2>時刻を確認しています…</h2></div>`;
 if (s) $("ptRe").onclick = () => { PT.ready = false; PT.waiting = () => menu(); syncTime(); showLock(null); };
 }
@@ -658,7 +692,7 @@ const SE = {ok:()=>bell([1046,1318,1568]), ng:()=>bell([392,330],.14,.06), lv:()
 (function deco() {
 const items = ["★","●","▲","✦","■","◆"], cols = ["#ff6b5b","#3d7cff","#18b6a4","#ffc93c"];
 let h = "";
-for (let i = 0; i < 16; i++) h += `<span style="left:${Math.random()*100}%;font-size:${14+Math.random()*22}px;color:${cols[i%4]};animation-duration:${12+Math.random()*14}s;animation-delay:${-Math.random()*20}s">${items[i%6]}</span>`;
+for (let i = 0; i < 12; i++) h += `<span style="left:${Math.random()*100}%;font-size:${14+Math.random()*22}px;color:${cols[i%4]};animation-duration:${12+Math.random()*14}s;animation-delay:${-Math.random()*20}s">${items[i%6]}</span>`;
 $("deco").innerHTML = h;
 })();
 function drop(color, w = 22, state = "fill") {

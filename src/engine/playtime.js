@@ -43,6 +43,38 @@ function playStatus() {
   }
   return {ok: false, next: ""};
 }
+// ---- 教員用コード：入れた端末（ブラウザ）は時間の制限なし。基本版・総合版で共通（同じ保存場所）
+const STAFF_HASH = "/*STAFF_HASH*/", STAFF_KEY = "chemicolor-staff";
+const isStaff = () => { try { return localStorage.getItem(STAFF_KEY) === STAFF_HASH; } catch (e) { return false; } };
+let staffMiss = 0, staffLock = 0;
+async function staffHash(code) {
+  if (!(window.crypto && crypto.subtle)) return null;
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("chemicolor-staff|" + code));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function staffEntry() {
+  run++; $("hdr").style.display = "none";
+  stage.innerHTML = `<div class="result" style="text-align:center">
+    <div style="font-size:44px">👩‍🏫</div><h2>教員用コード</h2>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:8px">入れると、この端末では時間に関係なくいつでも使えます<br>（総合版では、プレイヤーごとに1回「お試しセット」：全部の素材5個ずつ＋🪙2500）</div>
+    <input class="inp" id="stc" type="password" autocomplete="off" autocapitalize="none" placeholder="教員用コード" style="max-width:260px">
+    <div class="lmsg" id="stm" style="min-height:1.4em"></div>
+    <button class="btn" id="stOk">OK</button><button class="btn sub" id="stNo">もどる</button></div>`;
+  $("stNo").onclick = () => menu();
+  $("stOk").onclick = async () => {
+    if (Date.now() < staffLock) { $("stm").textContent = "しばらく待ってからもう一度"; return; }
+    const h = await staffHash($("stc").value.trim().toLowerCase());
+    if (!h) { $("stm").textContent = "https のページで開いてください"; return; }
+    if (h !== STAFF_HASH) { if (++staffMiss >= 5) { staffLock = Date.now() + 60000; staffMiss = 0; } $("stm").textContent = "コードがちがいます"; $("stc").value = ""; return; }
+    try { localStorage.setItem(STAFF_KEY, h); } catch (e) {}
+    menu();
+  };
+}
+// メニューの「先生モード」の解除・教員用コードの入力（playBadge の中のボタン）
+document.addEventListener("click", e => {
+  if (e.target.closest("#ptOff")) { try { localStorage.removeItem(STAFF_KEY); } catch (x) {} menu(); }
+  else if (e.target.closest("#ptStaff")) staffEntry();
+});
 // 時間割の文（メニュー・ロック画面に出す）
 // 毎週の時間に加えて、これからの特定の日（extra）も出す
 const hmS = t => t.replace(/^0/, "");
@@ -55,12 +87,13 @@ const scheduleText = () => {
 };
 function playBadge() {
   if (!PLAYTIME.enabled) return "";
+  if (isStaff()) return `<div class="ptime">👩‍🏫 先生モード：時間の制限なし <button class="ptbtn" id="ptOff">解除</button></div>`;
   const s = playStatus();
-  return `<div class="ptime">⏰ 遊べる時間：${scheduleText()}${s.ok && s.left != null ? `<b>あと ${s.left >= 60 ? `${Math.floor(s.left / 60)}時間${s.left % 60}分` : `${s.left}分`}（${hmText(s.until)} まで）</b>` : ""}</div>`;
+  return `<div class="ptime">⏰ 遊べる時間：${scheduleText() || "先生からのお知らせを待ってね"} <button class="ptbtn" id="ptStaff">👩‍🏫</button>${s.ok && s.left != null ? `<b>あと ${s.left >= 60 ? `${Math.floor(s.left / 60)}時間${s.left % 60}分` : `${s.left}分`}（${hmText(s.until)} まで）</b>` : ""}</div>`;
 }
 // 遊べない時間なら「お休み画面」を出して true を返す（メニュー・単元・ガチャ・ラボの入口で呼ぶ）
 function playLocked() {
-  if (!PLAYTIME.enabled) return false;
+  if (!PLAYTIME.enabled || isStaff()) return false;
   if (!PT.ready) { PT.waiting = () => menu(); showLock(null); return true; }
   const s = playStatus();
   if (s.ok) return false;
@@ -74,7 +107,8 @@ function showLock(s) {
       ${s.next ? `<div class="title-b">次は <b>${s.next}</b> から</div>` : `<div class="title-b">次に遊べる日は、先生からのお知らせを待ってね</div>`}
       ${scheduleText() ? `<div class="ptime" style="margin-top:8px">⏰ 遊べる時間<br>${scheduleText().replace(/　／　/g, "<br>")}</div>` : ""}
       <div style="font-size:12px;color:var(--sub);margin-top:10px">記録はこの端末に残っています。時間になったら、また遊ぼう！</div>
-      <button class="btn sub" id="ptRe">もう一度たしかめる</button></div>`
+      <button class="btn sub" id="ptRe">もう一度たしかめる</button>
+      <button class="ptbtn" id="ptStaff" style="margin-top:14px">👩‍🏫 教員用コード</button></div>`
     : `<div class="result" style="text-align:center"><div style="font-size:40px">⏳</div><h2>時刻を確認しています…</h2></div>`;
   if (s) $("ptRe").onclick = () => { PT.ready = false; PT.waiting = () => menu(); syncTime(); showLock(null); };
 }

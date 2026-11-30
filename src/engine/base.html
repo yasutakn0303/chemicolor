@@ -16,7 +16,7 @@ body{font-family:"Zen Maru Gothic",system-ui,sans-serif;color:var(--ink);
 .pop{font-family:"Mochiy Pop One","Zen Maru Gothic",sans-serif;font-weight:400}
 #tint{position:fixed;inset:0;opacity:0;transition:opacity .5s;z-index:0}
 #deco{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-#deco span{position:absolute;bottom:-40px;opacity:.55;animation:float linear infinite}
+#deco span{position:absolute;bottom:-40px;opacity:.55;animation:float linear infinite;will-change:transform}
 @keyframes float{to{transform:translateY(-115vh) rotate(200deg)}}
 #app{position:relative;z-index:1;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;
   padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px)}
@@ -127,6 +127,7 @@ body{font-family:"Zen Maru Gothic",system-ui,sans-serif;color:var(--ink);
 .stamp2{white-space:nowrap}
 .tubecard .stamp2{top:auto;bottom:64px;left:auto;right:8px;transform:rotate(-10deg);font-size:24px;padding:2px 12px}
 .kyotsu{display:inline-block;background:#fff;color:var(--pink);border:3px solid var(--pink);font-weight:900;border-radius:999px;padding:4px 14px;font-size:15px;transform:rotate(-3deg)}
+.ptbtn{border:0;background:#eef3fb;border-radius:999px;font:inherit;font-size:11px;font-weight:900;color:var(--sub);padding:3px 10px;cursor:pointer;vertical-align:middle}
 .ptime{font-size:12px;font-weight:900;color:var(--ink);background:#fff;border-radius:14px;padding:6px 12px;margin:-4px auto 12px;line-height:1.6;box-shadow:0 3px 0 #d6e4f7;display:inline-block}.ptime b{display:block;color:var(--mint)}
 .kyotsu b{font-family:Quicksand;font-size:22px}
 .cc{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 8px !important}
@@ -218,7 +219,7 @@ const SE = {ok:()=>bell([1046,1318,1568]), ng:()=>bell([392,330],.14,.06), lv:()
 (function deco() {
   const items = ["★","●","▲","✦","■","◆"], cols = ["#ff6b5b","#3d7cff","#18b6a4","#ffc93c"];
   let h = "";
-  for (let i = 0; i < 16; i++) h += `<span style="left:${Math.random()*100}%;font-size:${14+Math.random()*22}px;color:${cols[i%4]};animation-duration:${12+Math.random()*14}s;animation-delay:${-Math.random()*20}s">${items[i%6]}</span>`;
+  for (let i = 0; i < 12; i++) h += `<span style="left:${Math.random()*100}%;font-size:${14+Math.random()*22}px;color:${cols[i%4]};animation-duration:${12+Math.random()*14}s;animation-delay:${-Math.random()*20}s">${items[i%6]}</span>`;
   $("deco").innerHTML = h;
 })();
 
