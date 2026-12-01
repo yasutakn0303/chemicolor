@@ -516,6 +516,7 @@ function lab(msg = "") {
   toLabField();
   run++; $("hdr").style.display = "none"; $("tint").style.opacity = 0;
   const p = P(); ensureInv(p); const ui = labUI(p);
+  const hasSt = Object.keys(FIELD.STRUCTS || {}).length > 0; showStruct = hasSt && ui.st !== 0;   // 構造式（有機だけ。はじめは表示）
   const catKeys = new Set(RECIPES.flatMap(r => Object.keys(r.inp).filter(k => isCat(r, k))));
   const pass = k => labFilter === "all" || (labFilter === "cat" ? catKeys.has(k) : ITEM[k].st === labFilter && !catKeys.has(k));
   const owned = Object.keys(ITEM).filter(k => (p.inv[k] || 0) > 0 && FIELD.used.has(k) && pass(k));
@@ -536,7 +537,7 @@ function lab(msg = "") {
     <div id="lmsg" class="lmsg">${msg}</div>
     <div class="sec">もっている素材・物質 <small>（タップで選ぶ／ⓘで解説）</small></div>
     <div class="lsearch"><input class="inp" id="lq" type="search" placeholder="🔍 さがす（名前・化学式）" value="${esc(labQ)}" autocomplete="off">
-      <button class="lmini" id="lmini">${ui.mini ? "🔍 大きく" : "▦ 小さく"}</button></div>
+      ${hasSt ? `<button class="lmini ${showStruct ? "on" : ""}" id="lst">⌬ 構造式</button>` : ""}<button class="lmini" id="lmini">${ui.mini ? "🔍 大きく" : "▦ 小さく"}</button></div>
     <div class="tabs">${LAB_FILTERS.map(([f, t]) => `<button data-lf="${f}" class="${labFilter === f ? "on" : ""}">${t}</button>`).join("")}</div>
     ${!owned.length ? `<div class="empty">この種類の素材はありません</div>` : ""}
     <div class="empty" id="lnone" hidden>見つかりません</div>
@@ -571,6 +572,7 @@ function lab(msg = "") {
   stage.querySelectorAll("[data-lfd]").forEach(b => b.onclick = () => { setField(b.dataset.lfd); S.labField = FIELD.id; saveS(); slot = {}; recTab = null; labQ = ""; lab(); });
   stage.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => { ui[b.dataset.tg] = ui[b.dataset.tg] ? 0 : 1; saveS(); const y = stage.querySelector(".panel").scrollTop; lab(); stage.querySelector(".panel").scrollTop = y; });
   $("lmini").onclick = () => { ui.mini = ui.mini ? 0 : 1; saveS(); const y = stage.querySelector(".panel").scrollTop; lab(); stage.querySelector(".panel").scrollTop = y; };
+  if ($("lst")) $("lst").onclick = () => { ui.st = showStruct ? 0 : 1; saveS(); const y = stage.querySelector(".panel").scrollTop; lab(); stage.querySelector(".panel").scrollTop = y; };
   $("lq").oninput = e => { labQ = e.target.value; if (labQ) fillSecs(); applyLabSearch(); };
   applyLabSearch();
   stage.querySelectorAll(".rt[data-r]").forEach(b => b.onclick = () => recipeCard(RECIPES.find(x => x.id === b.dataset.r)));
@@ -645,7 +647,7 @@ function recipeTile(p, r) {
   const rs = routesOf(r), no = rs.length > 1 ? `<span class="rn">${NUM[rs.indexOf(r)] || ""}</span>` : "";
   const rar = r.rar !== "N" ? `<span class="rrar ${r.rar}">${r.rar}</span>` : "";
   return done
-    ? `<button class="rt ok rar-${r.rar}" data-r="${r.id}" style="--bg:${HEX[it.c] && !["白", "無色"].includes(it.c) ? pastel(it.c) : "#eef6ff"}">${no}${rar}${can ? `<span class="go">▶</span>` : ""}${dropS(it.c)}<b>${it.fm}</b><small>${it.nm}</small></button>`
+    ? `<button class="rt ok rar-${r.rar}" data-r="${r.id}" style="--bg:${HEX[it.c] && !["白", "無色"].includes(it.c) ? pastel(it.c) : "#eef6ff"}">${no}${rar}${can ? `<span class="go">▶</span>` : ""}${showStruct && structOf(it.k) ? structImg(it.k, "sti rti") : `${dropS(it.c)}<b>${it.fm}</b>`}<small>${it.nm}</small></button>`
     : `<button class="rt ${hinted ? "hinted" : ""} rar-${r.rar}" data-r="${r.id}">${no}${rar}${hinted ? `<span class="go">💡</span>` : ""}<span class="q">？</span><small>${it.nm}</small></button>`;
 }
 // タイルをタップしたときの小さな画面

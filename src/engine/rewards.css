@@ -311,3 +311,10 @@
 .panel.wide{max-width:960px}
 .navs{grid-template-columns:repeat(4,1fr) !important}
 }
+/* 構造式（有機の合成ラボ）：カードは1つの画像、解説は大きく */
+.st .sti{display:block;margin:6px auto 2px;max-width:92%;height:44px;object-fit:contain}
+.stk.big .st:has(.sti){min-height:96px}
+.stk.big.mini .st .sti{height:30px;margin-top:8px}
+.rt .rti{display:block;height:36px;max-width:92%;object-fit:contain;margin:2px auto 0}
+.det-st{margin:6px 0 4px;text-align:center}.det-st svg{max-height:150px}
+.lmini.on{background:var(--ink);color:#fff;border-color:var(--ink)}
