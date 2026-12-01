@@ -41,6 +41,7 @@ const PROD = [
  ["HAuCl4","H[AuCl<sub>4</sub>]","テトラクロリド金(Ⅲ)酸","黄","錯イオン","水溶液",["金が王水に溶けてできる","錯イオン [AuCl₄]⁻","王水＝濃硝酸：濃塩酸＝1：3（体積比）"]],
  ["H2PtCl6","H<sub>2</sub>[PtCl<sub>6</sub>]","ヘキサクロリド白金(Ⅳ)酸","黄","錯イオン","水溶液",["白金が王水に溶けてできる","錯イオン [PtCl₆]²⁻","白金も金と同じく王水にだけ溶ける"]],
  ["AqReg","HNO<sub>3</sub>·3HCl","王水","黄","無機","液体",["濃硝酸と濃塩酸を体積比 1：3 で混ぜた液体（混合物）","金や白金も溶かす（ふつうの酸には溶けない）","化学式ではなく、混ぜる割合を表している"]],
+ ["CaCl2","CaCl<sub>2</sub>","塩化カルシウム","白","無機","固体",["アンモニアソーダ法で NH₃ を回収するときに出てくる","乾燥剤（NH₃ の乾燥には使えない）","水に溶けやすい"]],
  // 錯イオンシリーズの途中の物質
  ["Ag2O","Ag<sub>2</sub>O","酸化銀","褐","無機","固体",["Ag⁺ に少量のアンモニア水・NaOH で褐色沈殿","水酸化銀はできず Ag₂O になる","過剰のアンモニア水に溶ける"]],
  ["NH4NO3","NH<sub>4</sub>NO<sub>3</sub>","硝酸アンモニウム","白","無機","固体",["沈殿の反応で残る塩","窒素肥料","—"]],
@@ -108,7 +109,7 @@ const RECIPES = [
  [{Na:2,H2O:2},{NaOH:2,H2:1},"ナトリウムは水と激しく反応"], [{Fe:1,HCl:2},{FeCl2:1,H2:1},"水素の発生（鉄）"],
  [{Fe:2,Cl2:3},{FeCl3:2},"鉄を塩素中で加熱"], [{FeCl3:1,NaOH:3},{FeOH3:1,NaCl:3},"Fe³⁺ に塩基を加える","ppt"],
  [{SO2:2,O2:1,V2O5:1},{SO3:2,V2O5:1},"接触法①","heat"], [{SO3:1,H2O:1},{H2SO4:1},"接触法②（実際は濃硫酸に吸収させる）"], [{NO2:3,H2O:1},{HNO3:2,NO:1},"オストワルト法（NO₂ を温水に吸収）"],
- [{NaOH:1,CO2:1},{NaHCO3:1},"CO₂ を十分に通すと NaHCO₃"], [{NaHCO3:2},{Na2CO3:1,H2O:1,CO2:1},"重曹を加熱"],
+ [{NaOH:1,CO2:1},{NaHCO3:1},"CO₂ を十分に通すと NaHCO₃"], [{NaHCO3:2},{Na2CO3:1,H2O:1,CO2:1},"重曹を加熱（アンモニアソーダ法②）"],
  [{CuO:1,H2SO4:1},{CuSO4:1,H2O:1},"塩基性酸化物 ＋ 酸"], [{CuSO4:1,H2O:5},{CuSO45:1},"白い粉が水で青くなる"],
  [{CuSO4:1,NaOH:2},{CuOH2:1,Na2SO4:1},"Cu²⁺ に塩基を加える","ppt"], [{CuOH2:1,NH3:4},{CuNH3:1},"沈殿が過剰のアンモニア水に溶ける","-ppt"],
  [{CaO:1,C:3},{CaC2:1,CO:1},"電気炉で強熱"],
@@ -146,6 +147,11 @@ const RECIPES = [
  [{Au:1,HNO3:1,HCl:4},{HAuCl4:1,NO:1,H2O:2},"王水（濃硝酸＋濃塩酸）に金が溶ける","aq"],
  [{Pt:3,HNO3:4,HCl:18},{H2PtCl6:3,NO:4,H2O:8},"王水（濃硝酸＋濃塩酸）に白金が溶ける","aq"],
  [{HNO3:1,HCl:3},{AqReg:1},"濃硝酸と濃塩酸を体積比 1：3 で混ぜる（王水）"],
+ // ---- アンモニアソーダ法（ソルベー法）
+ [{NaCl:1,NH3:1,CO2:1,H2O:1},{NaHCO3:1,NH4Cl:1},"アンモニアソーダ法①：飽和食塩水に NH₃ と CO₂（NaHCO₃ が沈殿）","aq,ppt"],
+ [{CaCO3:1},{CaO:1,CO2:1},"石灰石を強熱（アンモニアソーダ法で CO₂ をつくる）","heat"],
+ [{CaO:1,H2O:1},{CaOH2:1},"生石灰に水（発熱）"],
+ [{NH4Cl:2,CaOH2:1},{CaCl2:1,NH3:2,H2O:2},"NH₄Cl と Ca(OH)₂ を加熱（NH₃ の回収・発生）","heat"],
 ].map(([inp, out, hint, cond], i) => ({cond, id:"r" + (i + 1), inp, out, hint}))
   .filter(r => r.cond !== "off");   // off：使わなくなったレシピ（id がずれないよう行は残す）
 // ラボ専用バッジ（この版だけの目標）
@@ -158,6 +164,7 @@ const LAB_BADGES = [
   {id:"iron",    e:"🔩", nm:"鉄の化学",       tx:"FeCl₂・FeCl₃・Fe(OH)₃ を合成", test:p => p.made.FeCl2 && p.made.FeCl3 && p.made.FeOH3},
   {id:"copper",  e:"🔵", nm:"銅の七変化",     tx:"CuO・CuSO₄・五水和物・Cu(OH)₂・深青色の錯イオンを合成",
    test:p => p.made.CuO && p.made.CuSO4 && p.made.CuSO45 && p.made.CuOH2 && p.made.CuNH3},
+  {id:"solvay",  e:"🏭", nm:"アンモニアソーダ法", tx:"NaHCO₃・Na₂CO₃・CaO・Ca(OH)₂・CaCl₂ をそろえる", test:p => p.made.NaHCO3 && p.made.Na2CO3 && p.made.CaO && p.made.CaOH2 && p.made.CaCl2},
   {id:"soda",    e:"🧂", nm:"ソーダの化学",   tx:"NaHCO₃ と Na₂CO₃ を合成", test:p => p.made.NaHCO3 && p.made.Na2CO3},
   {id:"nox",     e:"🟤", nm:"窒素酸化物",     tx:"NO と NO₂ を合成",   test:p => p.made.NO && p.made.NO2},
   {id:"carbide", e:"⚡", nm:"電気炉の主",     tx:"炭化カルシウムを合成", test:p => p.made.CaC2},
