@@ -61,11 +61,11 @@ const CH = [
   {nm:"メラミン樹脂",ans:"付加縮合",pair:["付加縮合","縮合重合"],d:3,mono:"メラミン ＋ ホルムアルデヒド",how:"付加と縮合をくり返す",use:"食器",
    hint:"フェノール樹脂・尿素樹脂・メラミン樹脂は付加縮合"},
  ].map(q => ({fm:"", gc:"白", at:3, desc:q.s ? "構造式から判断しよう" : `単量体：${q.mono}`, ...q}))},
- {id:"thermo", no:"♯3", title:"熱可塑性？熱硬化性？", em:"🔥", mode:"swipe", prompt:"どっちの樹脂？", bg:"#ffe3dc", cap:{},
+ {id:"thermo", no:"♯3", title:"熱可塑性？熱硬化性？", em:"🔥", mode:"swipe", prompt:"どっちの樹脂？", bg:"#ffe3dc", cap:{}, mix:{1:2, 2:4, 3:4},
   swipe:{title:"樹脂スワイプ", big:"加熱すると<br>やわらかくなる？", note:"樹脂の性質を選ぶ",
     opts:{"熱可塑性":{col:"#3d7cff", icon:mark("〰", "#3d7cff", 26)}, "熱硬化性":{col:"#c9483a", icon:mark("▦", "#c9483a", 26)}},
     pick:() => ["熱可塑性", "熱硬化性"], /* 左右は固定 */ badge:q => q.use, balance:1,
-    chips:[["構造は？", q => q.str], ["重合は？", q => q.how]],
+    chips:[["重合は？", q => q.how]],   // 「構造は？」は答えがそのままわかるのでやめた（むずかしめ）
     right:q => `${q.nm} → ${q.ans}樹脂`, why:q => `${q.str} → ${q.ans}`},
   q:[
   {nm:"ポリエチレン",ans:"熱可塑性",d:1,str:"鎖状構造",how:"付加重合",use:"袋・容器"},
@@ -90,7 +90,14 @@ const CH = [
   {nm:"ポリ乳酸",ans:"熱可塑性",d:3,trap:1,str:"鎖状構造",how:"縮合重合",use:"生分解性プラスチック",hint:"縮合重合でも、鎖状なら熱可塑性"},
   {nm:"エポキシ樹脂",ans:"熱硬化性",d:2,str:"立体網目状構造",how:"硬化剤で橋かけ",use:"接着剤"},
   {nm:"不飽和ポリエステル樹脂",ans:"熱硬化性",d:3,trap:1,str:"立体網目状構造",how:"縮合重合 ＋ 付加重合で橋かけ",use:"浴槽・ボート",hint:"ポリエステルでも、橋かけして網目状 → 熱硬化性"},
- ].map(q => ({fm:"", gc:q.ans === "熱硬化性" ? "黄褐" : "白", at:4, desc:q.ans === "熱硬化性" ? "成形したあとの性質は？" : "加熱するとどうなる？", ...q}))},
+  // ---- むずかしめ（生徒の意見で追加）：別名・商品名・まぎらわしい名前
+  {g:"pf",nm:"ベークライト",ans:"熱硬化性",d:2,str:"立体網目状構造",how:"付加縮合",use:"電気部品",hint:"フェノール樹脂の商品名（最初の合成樹脂）"},
+  {g:"uf",nm:"ユリア樹脂",ans:"熱硬化性",d:3,trap:1,boss:1,str:"立体網目状構造",how:"付加縮合",use:"電気器具",hint:"尿素樹脂の別名（ユリア＝尿素）"},
+  {nm:"ポリメタクリル酸メチル",ans:"熱可塑性",d:3,trap:1,str:"鎖状構造",how:"付加重合",use:"有機ガラス",hint:"アクリル樹脂のこと"},
+  {nm:"ABS 樹脂",ans:"熱可塑性",d:3,trap:1,str:"鎖状構造",how:"付加重合（3種類の単量体の共重合）",use:"家電の外装",hint:"アクリロニトリル・ブタジエン・スチレンの共重合体"},
+  {nm:"ナイロン6",ans:"熱可塑性",d:2,str:"鎖状構造",how:"開環重合",use:"繊維・部品"},
+  {nm:"ポリビニルアルコール",ans:"熱可塑性",d:2,str:"鎖状構造",how:"ポリ酢酸ビニルのけん化",use:"洗濯のり"},
+ ].map(q => ({fm:"", gc:"白", at:4, desc:"加熱すると、やわらかくなる？", ...q}))},   // 説明文・色は答えで変えない（答えがわかってしまうため）
  {id:"fiber", no:"♯4", title:"繊維の分類", em:"🧵", kind:"fiber", isNew:1, prompt:"何繊維？", prompts:["何繊維？","繊維の分類は？","どの繊維？"], bg:"#fff0c2",
   allow:Object.keys(FIBER), cap:{}, capAll:3, noSim:1, art:fiberArt,
   icon:o => `<span style="font-size:18px">${FIBER[o].e}</span>`, tints:Object.fromEntries(Object.entries(FIBER).map(([k, v]) => [k, v.t])),

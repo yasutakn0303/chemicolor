@@ -559,7 +559,7 @@ async function startSwipe(ch) {
   await banner(`<div class="kyotsu">${kyotsuBadge()}</div><div class="big pop">${ch.swipe.big}</div><div class="sub">スワイプで仕分け！ 2択${Q.length}連・ライフ3つ</div>`, 1600);
   for (idx = 0; idx < Q.length; idx++) {
     if (my !== run) return;
-    const lv = levelOf(idx, Q.length), last = idx === Q.length - 1;
+    const lv = ch.mix ? Q[idx].d : levelOf(idx, Q.length), last = idx === Q.length - 1;
     if (idx === Math.round(Q.length * .4)) { await banner(`<div class="big pop p">LEVEL UP ▲</div><div class="sub">ひっかけが混ざるよ</div>`, 1200); }
     if (last) { await banner(`<div class="big pop g">ラスボス</div><div class="sub">最後の相手はボス！</div>`, 1300); }
     if (my !== run) return;
