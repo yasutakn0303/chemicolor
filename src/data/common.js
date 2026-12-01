@@ -32,7 +32,8 @@ function buildQ(ch) {
       return out;
     };
     // 話題の重複チェックは難易度の順をランダムにして行う（いつも Lv.1 の問題が優先されないように）
-    const got = {}; shuffle([[1, 4], [2, 3], [3, 2]]).forEach(([d, n]) => got[d] = pick(d, n));
+    // ch.mix（むずかしめの単元）があればその配分で。Lv.3 の数にはボス（最後の1問）もふくむ
+    const got = {}; shuffle(ch.mix ? [[1, ch.mix[1]], [2, ch.mix[2]], [3, ch.mix[3] - 1]] : [[1, 4], [2, 3], [3, 2]]).forEach(([d, n]) => got[d] = pick(d, n));
     return [...shuffle(got[1]), ...shuffle(got[2]), ...shuffle(got[3]), boss];
   }
   return null;

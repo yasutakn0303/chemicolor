@@ -48,7 +48,7 @@ const out = [];
 for (const x of g) { if (out.length >= n) break; if (x.g && gs.has(x.g)) continue; if (x.g) gs.add(x.g); out.push(x); }
 return out;
 };
-const got = {}; shuffle([[1, 4], [2, 3], [3, 2]]).forEach(([d, n]) => got[d] = pick(d, n));
+const got = {}; shuffle(ch.mix ? [[1, ch.mix[1]], [2, ch.mix[2]], [3, ch.mix[3] - 1]] : [[1, 4], [2, 3], [3, 2]]).forEach(([d, n]) => got[d] = pick(d, n));
 return [...shuffle(got[1]), ...shuffle(got[2]), ...shuffle(got[3]), boss];
 }
 return null;
@@ -825,7 +825,7 @@ head();
 await banner(`<div class="kyotsu">${kyotsuBadge()}</div><div class="big pop">${ch.swipe.big}</div><div class="sub">スワイプで仕分け！ 2択${Q.length}連・ライフ3つ</div>`, 1600);
 for (idx = 0; idx < Q.length; idx++) {
 if (my !== run) return;
-const lv = levelOf(idx, Q.length), last = idx === Q.length - 1;
+const lv = ch.mix ? Q[idx].d : levelOf(idx, Q.length), last = idx === Q.length - 1;
 if (idx === Math.round(Q.length * .4)) { await banner(`<div class="big pop p">LEVEL UP ▲</div><div class="sub">ひっかけが混ざるよ</div>`, 1200); }
 if (last) { await banner(`<div class="big pop g">ラスボス</div><div class="sub">最後の相手はボス！</div>`, 1300); }
 if (my !== run) return;
