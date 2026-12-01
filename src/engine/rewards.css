@@ -305,3 +305,9 @@
 .stk.big.mini .st .dp{display:none}
 /* 画面の外にある部分は、見えるまでレイアウト計算をあとまわし（カードの多い合成ラボ・バッジ・図鑑） */
 .lsec.open > .stk,.rgrid,.bgs{content-visibility:auto;contain-intrinsic-size:auto 400px}
+/* iPad の横向き：合成ラボ・ガチャ・図鑑のパネルを広く（カードやレシピのタイルが横にたくさん並ぶ） */
+@media (orientation:landscape) and (min-width:900px){
+.panel{max-width:760px}
+.panel.wide{max-width:960px}
+.navs{grid-template-columns:repeat(4,1fr) !important}
+}
