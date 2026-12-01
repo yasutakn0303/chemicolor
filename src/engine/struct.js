@@ -177,6 +177,31 @@ const CHAINFORM = {
   "ガラクトース": () => fischerSVG([["", "CHO", ""], ["H", "C", "OH"], ["HO", "C", "H"], ["HO", "C", "H"], ["H", "C", "OH"], ["", "CH₂OH", ""]]),
 };
 
+// ---------- ベンゼン環の誘導体（合成ラボ） ----------
+// subs：{位置: 置換基}。位置 1 が上の頂点、時計回りに 2（右上）〜6（左上）。sat：シクロヘキサン（二重結合なし）
+function benzSVG(subs = {}, sat = false) {
+  const r = 16, R = svRing(0, 0, r, false);
+  let body = sat ? R.P.map((p, i) => svLine(...p, ...R.P[(i + 1) % 6])).join("") : R.s;
+  let x0 = -r - 2, x1 = r + 2, y0 = -r - 2, y1 = r + 2;
+  Object.entries(subs).forEach(([pos, t]) => {
+    const [vx, vy] = R.P[pos - 1], ux = vx / r, uy = vy / r, ex = vx + ux * 11, ey = vy + uy * 11;
+    body += svLine(vx, vy, ex, ey);
+    const anchor = ux > .3 ? "start" : ux < -.3 ? "end" : "middle", w = svWidth(t, 13);
+    const tx = ex + ux * 3, ty = ey + uy * (Math.abs(ux) > .3 ? 4 : 10) + 4.5;
+    body += svText(tx, ty, t, 13, anchor);
+    const lx = anchor === "start" ? tx : anchor === "end" ? tx - w : tx - w / 2;
+    x0 = Math.min(x0, lx); x1 = Math.max(x1, lx + w); y0 = Math.min(y0, ty - 12); y1 = Math.max(y1, ty + 3);
+  });
+  return svWrap(body, x0 - 3, y0 - 3, x1 + 3, y1 + 3);
+}
+// 合成ラボのデータ STRUCTS の書き方：{c:[…]}＝chainSVG（横に並べる）、{bz:{1:"OH",…}}＝ベンゼン環、{cy:{…}}＝シクロヘキサン環
+function labStructSVG(sp) { return sp.c ? chainSVG(sp.c, {br: false}) : sp.bz ? benzSVG(sp.bz) : sp.cy ? benzSVG(sp.cy, true) : ""; }
+// カード用：1つの <img> にする（カードがたくさんあっても要素が増えない）。一度つくったら覚えておく
+const STRUCT_URI = {};
+function labStructURI(k, sp) {
+  return STRUCT_URI[k] ??= "data:image/svg+xml," + encodeURIComponent(labStructSVG(sp).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
+}
+
 // ---------- 高分子の繰り返し単位・単量体 ----------
 const PH = {ring: 1};
 const POLY = {

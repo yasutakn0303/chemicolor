@@ -64,15 +64,20 @@ function ensureInv(p, F = FIELD) {
 // info：ⓘ ボタンをつけて、名前を省略せずに出す（合成ラボ用）
 // カード用の小さなしずく：SVG（4要素）ではなく CSS の1要素で描く（合成ラボはカードが多いので軽くする）
 const dropS = c => `<i class="dp${HEX[c] && !["白", "無色"].includes(c) ? "" : " ln"}" style="--c:${HEX[c] || "#fff"}"></i>`;
+// 構造式の表示（有機の合成ラボ）。showStruct は合成ラボの「⌬ 構造式」ボタンで切りかえる
+let showStruct = true;
+const structOf = k => (FIELD && FIELD.STRUCTS || {})[k];
+const structImg = (k, cls = "sti") => { const sp = structOf(k); return sp ? `<img class="${cls}" src="${labStructURI(k, sp)}" alt="">` : ""; };
 function itemCard(k, n, extra = "", info = false) {
-  const it = ITEM[k] || ALL_ITEM[k];
+  const it = ITEM[k] || ALL_ITEM[k], st = info && showStruct && structOf(k);
   const name = info ? it.nm.replace(/（触媒）/, "") : it.nm.length > 7 ? it.nm.slice(0, 7) + "…" : it.nm;
-  return `<div class="st ${it.r || "P"}" ${extra}>${it.r ? `<span class="rr">${it.r}</span>` : it.cat !== LAB_TABS[0] && it.cat !== "素材" ? `<span class="rr" style="color:var(--mint)">${it.cat}</span>` : ""}${n != null ? `<span class="cnt">×${n}</span>` : ""}${info ? `<span class="inf">i</span>` : ""}${dropS(it.c)}<div class="f">${it.fm}</div><div class="nmx">${name}</div></div>`;
+  return `<div class="st ${it.r || "P"}" ${extra}>${it.r ? `<span class="rr">${it.r}</span>` : it.cat !== LAB_TABS[0] && it.cat !== "素材" ? `<span class="rr" style="color:var(--mint)">${it.cat}</span>` : ""}${n != null ? `<span class="cnt">×${n}</span>` : ""}${info ? `<span class="inf">i</span>` : ""}${st ? structImg(k) : `${dropS(it.c)}<div class="f">${it.fm}</div>`}<div class="nmx">${name}</div></div>`;
 }
 function detailHTML(k) {
   const it = ITEM[k] || ALL_ITEM[k];
   return `<div class="det">
     <div class="det-h">${drop(it.c, 26)}<div><div class="det-f">${it.fm}</div><b>${it.nm}</b></div></div>
+    ${structOf(k) ? `<div class="det-st">${labStructSVG(structOf(k))}</div>` : ""}
     <div class="tags"><span>${it.cat}</span><span>${it.st}</span><span style="background:${HEX[it.c] ? pastel(it.c) : "#eef3fb"}">${it.c}</span></div>
     <ul>${it.info.map(t => `<li>${t}</li>`).join("")}</ul></div>`;
 }

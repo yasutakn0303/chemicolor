@@ -214,6 +214,73 @@ const RECIPES = [
 ].map(([inp, out, hint, cond], i) => ({cond, id:"o" + (i + 1), inp, out, hint}))
   .filter(r => r.cond !== "off");   // off：使わなくなったレシピ（id がずれないよう行は残す）
 
+// 構造式（合成ラボのカード・解説に出す）。{c:[…]}＝横に並べる（上下の置換基は up/dn、"=O" で C=O）、
+// {bz:{1:"OH",…}}＝ベンゼン環（1 が上、時計回りに 2〜6）、{cy:{…}}＝シクロヘキサン環。書いていない物質は化学式のまま
+const R6 = {ring: 1};
+const STRUCTS = {
+  // ---- 脂肪族
+  C2H2: {c: ["HC", {t: "CH", b: "≡"}]},
+  C2H4: {c: ["CH₂", {t: "CH₂", b: "="}]},
+  C2H6: {c: ["CH₃", "CH₃"]},
+  C3H6: {c: ["CH₂", {t: "CH", b: "=", dn: "CH₃"}]},
+  C3H8: {c: ["CH₃", "CH₂", "CH₃"]},
+  CH3OH: {c: ["CH₃", "OH"]},
+  C2H5OH: {c: ["CH₃", "CH₂", "OH"]},
+  IPA: {c: ["CH₃", {t: "CH", dn: "OH"}, "CH₃"]},
+  C2H5ONa: {c: ["CH₃", "CH₂", "ONa"]},
+  Et2O: {c: ["CH₃", "CH₂", "O", "CH₂", "CH₃"]},
+  HCHO: {c: ["H", {t: "C", up: "=O"}, "H"]},
+  CH3CHO: {c: ["CH₃", {t: "C", up: "=O"}, "H"]},
+  Acetone: {c: ["CH₃", {t: "C", up: "=O"}, "CH₃"]},
+  HCOOH: {c: ["H", {t: "C", up: "=O"}, "OH"]},
+  CH3COOH: {c: ["CH₃", {t: "C", up: "=O"}, "OH"]},
+  CH3COONa: {c: ["CH₃", {t: "C", up: "=O"}, "ONa"]},
+  HCOOCH3: {c: ["H", {t: "C", up: "=O"}, "O", "CH₃"]},
+  MeOAc: {c: ["CH₃", {t: "C", up: "=O"}, "O", "CH₃"]},
+  EtOAc: {c: ["CH₃", {t: "C", up: "=O"}, "O", "CH₂", "CH₃"]},
+  Ac2O: {c: ["CH₃", {t: "C", up: "=O"}, "O", {t: "C", up: "=O"}, "CH₃"]},
+  C2H3Cl: {c: ["CH₂", {t: "CH", b: "=", dn: "Cl"}]},
+  VAc: {c: ["CH₂", {t: "CH", b: "=", dn: "OCOCH₃"}]},
+  C2H4Br2: {c: [{t: "CH₂", dn: "Br"}, {t: "CH₂", dn: "Br"}]},
+  C2H4Cl2: {c: [{t: "CH₂", dn: "Cl"}, {t: "CH₂", dn: "Cl"}]},
+  C2H2Br4: {c: [{t: "CH", up: "Br", dn: "Br"}, {t: "CH", up: "Br", dn: "Br"}]},
+  C3H6Br2: {c: ["CH₃", {t: "CH", dn: "Br"}, {t: "CH₂", dn: "Br"}]},
+  Gly: {c: [{t: "CH₂", dn: "OH"}, {t: "CH", dn: "OH"}, {t: "CH₂", dn: "OH"}]},
+  NG: {c: [{t: "CH₂", dn: "ONO₂"}, {t: "CH", dn: "ONO₂"}, {t: "CH₂", dn: "ONO₂"}]},
+  Soap: {c: ["C₁₇H₃₅", {t: "C", up: "=O"}, "ONa"]},
+  C6H12: {cy: {}},
+  BHC: {cy: {1: "Cl", 2: "Cl", 3: "Cl", 4: "Cl", 5: "Cl", 6: "Cl"}},
+  // ---- 芳香族
+  C6H6: {bz: {}},
+  Tol: {bz: {1: "CH₃"}},
+  PhNO2: {bz: {1: "NO₂"}},
+  PhSO3H: {bz: {1: "SO₃H"}},
+  PhSO3Na: {bz: {1: "SO₃Na"}},
+  PhCl: {bz: {1: "Cl"}},
+  PhBr: {bz: {1: "Br"}},
+  PhNH2: {bz: {1: "NH₂"}},
+  PhNH3Cl: {bz: {1: "NH₃Cl"}},
+  PhN2Cl: {bz: {1: "N₂Cl"}},
+  PhOH: {bz: {1: "OH"}},
+  PhONa: {bz: {1: "ONa"}},
+  Cumene: {bz: {1: "CH(CH₃)₂"}},
+  CHP: {bz: {1: "C(CH₃)₂OOH"}},
+  SalNa: {bz: {1: "OH", 2: "COONa"}},
+  Sal: {bz: {1: "OH", 2: "COOH"}},
+  Aspirin: {bz: {1: "OCOCH₃", 2: "COOH"}},
+  MeSal: {bz: {1: "OH", 2: "COOCH₃"}},
+  BzOH: {bz: {1: "COOH"}},
+  BzONa: {bz: {1: "COONa"}},
+  BzOK: {bz: {1: "COOK"}},
+  MeBz: {bz: {1: "COOCH₃"}},
+  Acetanilide: {bz: {1: "NHCOCH₃"}},
+  PhOAc: {bz: {1: "OCOCH₃"}},
+  TBP: {bz: {1: "OH", 2: "Br", 4: "Br", 6: "Br"}},
+  Picric: {bz: {1: "OH", 2: "NO₂", 4: "NO₂", 6: "NO₂"}},
+  TNT: {bz: {1: "CH₃", 2: "NO₂", 4: "NO₂", 6: "NO₂"}},
+  Phth: {bz: {1: "COOH", 2: "COOH"}},
+  Azo: {c: [R6, "N", {t: "N", b: "="}, R6, "OH"]},
+};
 const LAB_TABS = ["脂肪族", "芳香族"];
 const STARTER = {C2H2:6, H2:6, O2:4, H2O:4, HNO3:2, H2SO4:3, Cl2:2, HCl:3, NaOH:3, CO2:2};
 const LAB_BADGES = [

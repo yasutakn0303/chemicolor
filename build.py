@@ -52,7 +52,7 @@ def fields_js():
 {read("data/" + quiz)}
 {read("data/" + lab) if lab else "const MATS = [], PROD = [], RECIPES = [], LAB_TABS = [], STARTER = {}, LAB_BADGES = [];"}
 return {{id:"{fid}", name:"{name}", em:"{em}", APP, CH, METH, MATS, PROD, RECIPES, LAB_TABS, STARTER, LAB_BADGES,
-  POOL_FROM: typeof POOL_FROM === "undefined" ? [] : POOL_FROM}};
+  POOL_FROM: typeof POOL_FROM === "undefined" ? [] : POOL_FROM, STRUCTS: typeof STRUCTS === "undefined" ? {{}} : STRUCTS}};
 }})());""")
     out.append(f'let APP = {{...FIELDS[0].APP, saveKey:"{SAVE_KEY}"}}, CH = FIELDS[0].CH, METH = FIELDS[0].METH;')
     return "\n".join(out)
