@@ -298,7 +298,8 @@ $("homeBtn").onclick = menu;
 function build(ch) {
   const cq = buildQ(ch); if (cq) return cq;
   const n = Math.min(ch.n || 10, ch.q.length);
-  const target = n === 10 ? {1:4, 2:4, 3:2} : {1:Math.round(n*.3), 2:Math.round(n*.4), 3:n - Math.round(n*.3) - Math.round(n*.4)};
+  // ch.mix で単元ごとに配分を変えられる（例：むずかしめの単元は {1:2, 2:4, 3:4}）
+  const target = ch.mix && n === 10 ? ch.mix : n === 10 ? {1:4, 2:4, 3:2} : {1:Math.round(n*.3), 2:Math.round(n*.4), 3:n - Math.round(n*.3) - Math.round(n*.4)};
   const cnt = {}, picked = [], gs = new Set();
   const ok = q => (cnt[q.c] || 0) < (ch.cap[q.c] ?? ch.capAll ?? 2) && !(q.g && gs.has(q.g));   // 同じ話題（g）は1回に1問まで
   const add = q => { picked.push(q); cnt[q.c] = (cnt[q.c] || 0) + 1; if (q.g) gs.add(q.g); };
@@ -344,7 +345,7 @@ async function start(ch) {
   for (idx = 0; idx < Q.length; idx++) {
     if (my !== run) return;
     drawDrops();
-    const lv = levelOf(idx, Q.length);
+    const lv = ch.mix ? Q[idx].d : levelOf(idx, Q.length);   // 配分を変えた単元は、問題の難易度をそのまま Lv に
     if (lv !== lastLv) {
       lastLv = lv;
       const B = {1:[`Lv.1`, "", "まずは定番から"], 2:[`Lv.2 ⚡`, "p", "ひっかけ問題が混ざるよ"], 3:[`Lv.3 🔥`, "g", "似た色に注意！"]}[lv];
