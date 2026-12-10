@@ -270,10 +270,13 @@ function nameEntry(msg = "") {
       <div class="plist">${names.map(n => `<button class="pl" data-n="${esc(n)}">${isReg(n) ? "🔒" : "👤"} ${esc(n)}</button>`).join("")}</div>
       <div style="font-size:11px;color:var(--sub);margin-top:4px">🔒＝合言葉を登録ずみ</div>` : `<h2>ようこそ！</h2>`}
     <div class="lmsg">${msg}</div>
-    <button class="btn" id="reg">＋ 新しく登録する</button>
+    <button class="btn" id="login">🔑 ログイン（登録ずみの人）</button>
+    <button class="btn sub" id="reg">＋ 新しく登録する</button>
+    <button class="hbtn" id="restore" style="margin-top:10px">📦 引き継ぎコードで記録をもどす</button>
+    <div style="font-size:11px;color:var(--sub);margin-top:8px">記録はこの端末（このブラウザ）に保存されます。ほかの端末で遊ぶときは引き継ぎコードを使ってね</div>
   </div>`;
   stage.querySelectorAll(".pl").forEach(b => b.onclick = () => pinEntry(b.dataset.n));
-  $("reg").onclick = () => regEntry();
+  $("reg").onclick = () => regEntry(); $("login").onclick = () => loginEntry(); $("restore").onclick = () => restoreEntry();
 }
 const pinInput = (id, ph = "4けたの数字") => `<input class="inp pin" id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="${ph}" autocomplete="off">`;
 const pinOk = v => /^\d{4}$/.test(v);
@@ -323,6 +326,100 @@ function pinEntry(n) {
   $("ok").onclick = go;
   stage.querySelectorAll(".pin").forEach(i => i.onkeydown = e => { if (e.key === "Enter") go(); });
 }
+
+// ---- ログイン：ニックネームと合言葉。この端末に記録がないときは、理由と引き継ぎコードを案内する
+function loginEntry(msg = "") {
+  run++; $("hdr").style.display = "none";
+  stage.innerHTML = `<div class="panel" style="text-align:center">
+    <h2>🔑 ログイン</h2>
+    <div class="flab">ニックネーム</div><input class="inp" id="lgName" maxlength="12" autocomplete="off" placeholder="登録したニックネーム">
+    <div class="flab">合言葉 <small>（4けたの数字）</small></div>${pinInput("lgPin")}
+    <div class="lmsg" id="lgMsg">${msg}</div>
+    <button class="btn" id="lgOk">ログイン</button><button class="btn sub" id="lgBk">もどる</button></div>`;
+  $("lgName").focus(); $("lgBk").onclick = () => nameEntry();
+  const go = () => {
+    const n = $("lgName").value.trim(), a = $("lgPin").value;
+    if (!n) { $("lgMsg").textContent = "ニックネームを入れてね"; return; }
+    if (!S.players[n]) return noRecord(n);
+    if (!isReg(n)) return pinEntry(n);
+    if (pinHash(n, a) !== S.players[n].pin) { $("lgMsg").textContent = "合言葉がちがいます"; SE.ng(); $("lgPin").value = ""; return; }
+    newPlayer(n); menu();
+  };
+  $("lgOk").onclick = go;
+  stage.querySelectorAll(".inp").forEach(i => i.onkeydown = e => { if (e.key === "Enter") go(); });
+}
+function noRecord(n) {
+  stage.innerHTML = `<div class="panel" style="text-align:center">
+    <div style="font-size:40px">🔍</div><h2>この端末には「${esc(n)}」の記録がありません</h2>
+    <div class="note" style="text-align:left;font-size:13px;line-height:1.7">記録はサーバーではなく、<b>この端末のこのブラウザ</b>に保存されます。次のときは見つかりません。
+      <ul style="margin:4px 0 0;padding-left:1.2em"><li>別の iPad やパソコンで登録した</li><li>Safari と、ホーム画面のアイコンを使い分けている（保存場所が別）</li>
+      <li>Safari で 7日ほど開かなかった（Safari が自動で消すことがある）</li></ul>
+      前に使っていた開き方で開くと、残っていることがあります。引き継ぎコードがあれば、ここでもどせます。</div>
+    <button class="btn" id="nrRe">📦 引き継ぎコードでもどす</button>
+    <button class="btn sub" id="nrNew">＋ 「${esc(n)}」で新しく登録する</button>
+    <button class="btn sub" id="nrBk">もどる</button></div>`;
+  $("nrRe").onclick = () => restoreEntry(); $("nrBk").onclick = () => loginEntry(); $("nrNew").onclick = () => pinEntry(n);
+}
+// 引き継ぎコード：プレイヤーの記録を文字列にする（圧縮できる端末は圧縮）。合言葉がないともどせない
+const b64u = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const bkSum = t => { let h = 2166136261; for (const c of "chemicolor-bk|" + t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const streamBytes = async (bytes, S2) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(S2)).arrayBuffer());
+async function makeCode(n) {
+  const raw = new TextEncoder().encode(JSON.stringify({v: 1, n, d: S.players[n]}));
+  let kind = "j", body = raw;
+  try { if (window.CompressionStream) { body = await streamBytes(raw, new CompressionStream("deflate")); kind = "z"; } } catch (e) { body = raw; kind = "j"; }
+  const t = b64u(body); return `CK1${kind}.${t}.${bkSum(t)}`;
+}
+async function readCode(code) {
+  const m = code.replace(/\s/g, "").match(/^CK1([jz])\.([A-Za-z0-9_-]+)\.([0-9a-z]+)$/);
+  if (!m || bkSum(m[2]) !== m[3]) throw "コードがまちがっているか、途中で切れています";
+  let bytes = unb64u(m[2]);
+  if (m[1] === "z") { if (!window.DecompressionStream) throw "この端末ではもどせません（iPadOS を新しくしてください）"; bytes = await streamBytes(bytes, new DecompressionStream("deflate")); }
+  const o = JSON.parse(new TextDecoder().decode(bytes));
+  if (!o || !o.n || !o.d) throw "コードがまちがっています";
+  return o;
+}
+async function exportCode() {
+  const n = S.cur, code = await makeCode(n);
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="box"><div style="font-size:36px">📦</div><div style="font-weight:900">「${esc(n)}」の引き継ぎコード</div>
+    <div style="font-size:12px;color:var(--sub);margin:4px 0 8px">ほかの端末やホーム画面のアイコンで遊ぶとき、「引き継ぎコードで記録をもどす」に貼りつけます。<b>合言葉も必要</b>です。
+      コードを作ったときの記録がもどります（そのあとの記録はふくまれません）</div>
+    <textarea class="inp" id="bkTx" readonly style="height:90px;font-size:11px;word-break:break-all">${code}</textarea>
+    <div class="lmsg" id="bkMsg"></div>
+    <button class="btn" id="bkCp">コピーする</button><button class="btn sub" id="bkNo">とじる</button></div>`;
+  document.body.appendChild(m);
+  m.querySelector("#bkNo").onclick = () => m.remove();
+  m.querySelector("#bkCp").onclick = async () => { const tx = m.querySelector("#bkTx"); tx.select();
+    try { await navigator.clipboard.writeText(code); m.querySelector("#bkMsg").textContent = "コピーしました。メモや Teams などに貼って保管してね"; }
+    catch (e) { m.querySelector("#bkMsg").textContent = "コードを長押しして「コピー」してください"; } };
+}
+function restoreEntry() {
+  run++; $("hdr").style.display = "none";
+  stage.innerHTML = `<div class="panel" style="text-align:center">
+    <h2>📦 引き継ぎコードで記録をもどす</h2>
+    <div class="flab">引き継ぎコード</div><textarea class="inp" id="rsCode" style="height:90px;font-size:12px" placeholder="CK1… ではじまるコードを貼りつける"></textarea>
+    <div class="flab">そのプレイヤーの合言葉 <small>（4けた）</small></div>${pinInput("rsPin")}
+    <div class="lmsg" id="rsMsg"></div>
+    <button class="btn" id="rsOk">もどす</button><button class="btn sub" id="rsBk">もどる</button></div>`;
+  $("rsBk").onclick = () => nameEntry();
+  $("rsOk").onclick = async () => {
+    let o; try { o = await readCode($("rsCode").value); } catch (e) { $("rsMsg").textContent = typeof e === "string" ? e : "コードがまちがっています"; SE.ng(); return; }
+    if (!o.d.pin || pinHash(o.n, $("rsPin").value) !== o.d.pin) { $("rsMsg").textContent = "合言葉がちがいます"; SE.ng(); $("rsPin").value = ""; return; }
+    const put = () => { S.players[o.n] = o.d; S.cur = o.n; saveS(); bell([1046, 1318, 1568]); menu(); };
+    if (!S.players[o.n]) return put();
+    // この端末にも同じ名前がある：上書きしてよいか確かめる
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = `<div class="box"><div style="font-weight:900">この端末にも「${esc(o.n)}」があります</div>
+      <div style="font-size:13px;margin:6px 0">コードの記録（コイン ${o.d.coins || 0}）で、この端末の記録（コイン ${S.players[o.n].coins || 0}）を上書きしますか？</div>
+      <button class="btn" id="ovOk">上書きする</button><button class="btn sub" id="ovNo">やめる</button></div>`;
+    document.body.appendChild(m);
+    m.querySelector("#ovNo").onclick = () => m.remove(); m.querySelector("#ovOk").onclick = () => { m.remove(); put(); };
+  };
+}
+// Safari に「この記録を消さないで」とお願いする（ホーム画面のアプリでは消えにくい）
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
 // 合言葉のリセット：先生に先生用コードを入れてもらい、新しい合言葉を決める（記録はそのまま）
 let resetMiss = 0, resetLock = 0;
@@ -775,8 +872,8 @@ function mypage(tab = "badge") {
       : tab === "mat" ? `<div class="stk">${POOL.map(x => itemCard(x.k, p.inv[x.k] || 0, `data-d="${x.k}" role="button"`)).join("")}</div>`
       : `<div class="stk">${book(tab).map(x => p.made[x.k] ? itemCard(x.k, null, `data-d="${x.k}" role="button"`) : `<div class="st no">?</div>`).join("")}</div>`}
     ${tab !== "badge" ? `<div style="font-size:11px;color:var(--sub);margin-top:6px">カードをタップすると解説が見られます</div>` : ""}
-    <div style="display:flex;gap:8px;margin-top:6px"><button class="btn sub" id="sw" style="font-size:13px">プレイヤー切替</button><button class="btn sub" id="bk">メニューへ</button></div></div>`;
+    <div style="display:flex;gap:8px;margin-top:6px"><button class="btn sub" id="sw" style="font-size:13px">プレイヤー切替</button><button class="btn sub" id="bkc" style="font-size:13px">📦 引き継ぎコード</button><button class="btn sub" id="bk">メニューへ</button></div></div>`;
   stage.querySelectorAll(".tabs button").forEach(b => b.onclick = () => mypage(b.dataset.t));
   stage.querySelectorAll("[data-d]").forEach(c => c.onclick = () => showDetail(c.dataset.d));
-  $("bk").onclick = menu; $("sw").onclick = () => { S.cur = null; saveS(); nameEntry(); };
+  $("bk").onclick = menu; $("sw").onclick = () => { S.cur = null; saveS(); nameEntry(); }; $("bkc").onclick = exportCode;
 }
