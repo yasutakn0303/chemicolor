@@ -69,7 +69,7 @@ const n = daysToKyotsu(), d = nextKyotsu();
 return n > 0 ? `共通テスト（${d.getMonth() + 1}/${d.getDate()}）まで あと<b>${n}</b>日` : "今日は共通テスト！ がんばれ！";
 }
 const PLAYTIME = {
-enabled: true,          // true にすると時間の制限がかかる（false：いつでも遊べる）
+enabled: false,         // true にすると時間の制限がかかる（false：いつでも遊べる）
 weekly: [],
 extra: [
 {date: "2026-11-28", from: "09:30", to: "10:10"},   // 授業で配布（お試し）
