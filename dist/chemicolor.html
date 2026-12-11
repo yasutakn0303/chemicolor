@@ -2577,7 +2577,7 @@ function regEntry(msg = "") {
 stage.innerHTML = `<div class="panel" style="text-align:center">
 <h2>新しく登録</h2>
 <div class="flab">ニックネーム <small>（ランキングに出ます。本名はさけよう）</small></div>
-<input class="inp" id="nmIn" maxlength="8" placeholder="8文字まで" autocomplete="off">
+<input class="inp" id="nmIn" maxlength="8" placeholder="8文字まで" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
 <div class="flab">合言葉 <small>（4けたの数字。わすれないようにメモ！）</small></div>
 ${pinInput("pin1")}${pinInput("pin2", "もう一度")}
 <div class="lmsg" id="rmsg">${msg}</div>
@@ -2623,33 +2623,41 @@ function loginEntry(msg = "") {
 run++; $("hdr").style.display = "none";
 stage.innerHTML = `<div class="panel" style="text-align:center">
 <h2>🔑 ログイン</h2>
-<div class="flab">ニックネーム</div><input class="inp" id="lgName" maxlength="12" autocomplete="off" placeholder="登録したニックネーム">
+<div class="flab">ニックネーム</div><input class="inp" id="lgName" maxlength="12" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="登録したニックネーム">
 <div class="flab">合言葉 <small>（4けたの数字）</small></div>${pinInput("lgPin")}
 <div class="lmsg" id="lgMsg">${msg}</div>
 <button class="btn" id="lgOk">ログイン</button><button class="btn sub" id="lgBk">もどる</button></div>`;
 $("lgName").focus(); $("lgBk").onclick = () => nameEntry();
 const go = () => {
-const n = $("lgName").value.trim(), a = $("lgPin").value;
-if (!n) { $("lgMsg").textContent = "ニックネームを入れてね"; return; }
-if (!S.players[n]) return noRecord(n);
+const typed = $("lgName").value.trim(), a = $("lgPin").value.normalize("NFKC").trim();
+if (!typed) { $("lgMsg").textContent = "ニックネームを入れてね"; return; }
+const n = S.players[typed] ? typed : Object.keys(S.players).find(k => normName(k) === normName(typed));
+if (!n) return noRecord(typed);
 if (!isReg(n)) return pinEntry(n);
-if (pinHash(n, a) !== S.players[n].pin) { $("lgMsg").textContent = "合言葉がちがいます"; SE.ng(); $("lgPin").value = ""; return; }
+if (pinHash(n, a) !== S.players[n].pin) {
+$("lgMsg").innerHTML = `合言葉がちがいます <button class="hbtn" id="lgForgot">🔑 合言葉をわすれた</button>`; SE.ng(); $("lgPin").value = "";
+$("lgForgot").onclick = () => pinReset(n); return;
+}
 newPlayer(n); menu();
 };
 $("lgOk").onclick = go;
 stage.querySelectorAll(".inp").forEach(i => i.onkeydown = e => { if (e.key === "Enter") go(); });
 }
+const normName = t => String(t).normalize("NFKC").trim().toLowerCase();
 function noRecord(n) {
+const names = Object.keys(S.players);
 stage.innerHTML = `<div class="panel" style="text-align:center">
 <div style="font-size:40px">🔍</div><h2>この端末には「${esc(n)}」の記録がありません</h2>
 <div class="note" style="text-align:left;font-size:13px;line-height:1.7">記録はサーバーではなく、<b>この端末のこのブラウザ</b>に保存されます。次のときは見つかりません。
 <ul style="margin:4px 0 0;padding-left:1.2em"><li>別の iPad やパソコンで登録した</li><li>Safari と、ホーム画面のアイコンを使い分けている（保存場所が別）</li>
 <li>Safari で 7日ほど開かなかった（Safari が自動で消すことがある）</li></ul>
 前に使っていた開き方で開くと、残っていることがあります。引き継ぎコードがあれば、ここでもどせます。</div>
+${names.length ? `<div style="font-size:13px;margin:8px 0 2px">この端末にある名前：${names.map(x => `<button class="pl" data-n="${esc(x)}">${esc(x)}</button>`).join(" ")}</div>` : `<div style="font-size:13px;margin:8px 0 2px;color:var(--sub)">この端末には、まだ1人も登録されていません</div>`}
 <button class="btn" id="nrRe">📦 引き継ぎコードでもどす</button>
 <button class="btn sub" id="nrNew">＋ 「${esc(n)}」で新しく登録する</button>
 <button class="btn sub" id="nrBk">もどる</button></div>`;
 $("nrRe").onclick = () => restoreEntry(); $("nrBk").onclick = () => loginEntry(); $("nrNew").onclick = () => pinEntry(n);
+stage.querySelectorAll(".pl[data-n]").forEach(b => b.onclick = () => pinEntry(b.dataset.n));
 }
 const b64u = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
