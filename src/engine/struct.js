@@ -34,7 +34,7 @@ function svRing(cx, cy, r = 14, flat = true) {
 // opt.br：かっこ［ ］ₙ をつける（高分子）
 function chainSVG(nodes, opt = {}) {
   const br = opt.br !== false, BL = 16, Y = 0;
-  let x = br ? 22 : 4, body = "", minY = -18, maxY = 18, prevR = null;
+  let x = br ? 22 : 4, body = "", minY = -18, maxY = 18, end = 4;   // end：前の原子団の右はし（長い側鎖があっても、結合の線は主鎖の文字まで届かせる）
   const bond = (x1, x2, b = "-") => {
     if (b === "=") return svLine(x1, Y - 3, x2, Y - 3) + svLine(x1, Y + 3, x2, Y + 3);
     if (b === "≡") return svLine(x1, Y - 5, x2, Y - 5) + svLine(x1, Y, x2, Y) + svLine(x1, Y + 5, x2, Y + 5);
@@ -47,34 +47,35 @@ function chainSVG(nodes, opt = {}) {
     else { body += svLine(cx, y1, cx, y2) + svText(cx, Y + dir * 31 + 5, s); }
     if (dir < 0) minY = Math.min(minY, s && s.ring ? -60 : -46); else maxY = Math.max(maxY, s && s.ring ? 62 : 40);
   };
-  if (br) { body += svLine(4, Y, 22, Y); }
   nodes.forEach((n, i) => {
     n = typeof n === "string" ? {t: n} : n;
-    if (i > 0) { body += bond(x, x + BL, n.b); x += BL; }
-    else if (br) { /* 左のかっこのあとはそのまま */ }
+    if (i > 0) x += BL;
+    const link = to => { if (i > 0 || br) body += bond(end, to, n.b); };
     if (n.ring === 1) {           // 主鎖の中のベンゼン環（左右の頂点でつながる）
-      const R = svRing(x + 14, Y, 14, true); body += R.s; x += 28;
+      link(x);
+      const R = svRing(x + 14, Y, 14, true); body += R.s; x += 28; end = x;
     } else if (n.ring === "o") {  // フェノール樹脂：OH が上、o 位でつながる
+      link(x);
       const cx = x + 12, cy = Y + 7, R = svRing(cx, cy, 14, false);   // 上の頂点が OH
       body += R.s + svLine(cx, cy - 14, cx, cy - 26) + svText(cx, cy - 31, "OH");
       body += svLine(x, Y, R.P[5][0], R.P[5][1]) ; // 左上の頂点へ
       minY = Math.min(minY, -40); maxY = Math.max(maxY, 26);
-      x = R.P[1][0]; // 右上の頂点から右へ
+      x = end = R.P[1][0]; // 右上の頂点から右へ
     } else {
       const w = svWidth(n.t), sw = s => !s ? 0 : s.ring ? 30 : s === "=O" ? 12 : svWidth(s);
       const pad = Math.max(0, (Math.max(sw(n.up), sw(n.dn)) - w) / 2);
-      x += pad; body += svText(x + w / 2, Y + 5.5, n.t);
+      x += pad; link(x); body += svText(x + w / 2, Y + 5.5, n.t);
       if (n.up) sub(x + w / 2, n.up, -1);
       if (n.dn) sub(x + w / 2, n.dn, 1);
-      x += w + pad;
+      x += w; end = x; x += pad;
     }
   });
   if (br) {
-    body += svLine(x, Y, x + 18, Y);
+    body += svLine(end, Y, x + 18, Y);
     const bh = Math.max(-minY, maxY) - 6;
     body = `<path d="M 16 ${-bh} h -5 v ${2 * bh} h 5" fill="none" stroke="#22314f" stroke-width="2"/>` + body
       + `<path d="M ${x + 8} ${-bh} h 5 v ${2 * bh} h -5" fill="none" stroke="#22314f" stroke-width="2"/>` + svText(x + 20, bh + 4, "n", 14, "start");
-    x += 26; maxY = Math.max(maxY, bh + 8);
+    x += 26; maxY = Math.max(maxY, bh + 8); minY = Math.min(minY, -bh);
   }
   return svWrap(body, -2, minY - 4, x + 4, maxY + 6);
 }
@@ -275,6 +276,17 @@ const MONO_S = {
   "エチレングリコール": [["HO", "CH₂", "CH₂", "OH"]],
   "アジピン酸": [["HOOC", "(CH₂)₄", "COOH"]],
   "ヘキサメチレンジアミン": [["H₂N", "(CH₂)₆", "NH₂"]],
+  "塩化ビニリデン": [["CH₂", {t: "C", b: "=", up: "Cl", dn: "Cl"}]],
+  "テトラフルオロエチレン": [["CF₂", {t: "CF₂", b: "="}]],
+  "アクリル酸ナトリウム": [["CH₂", {t: "CH", b: "=", dn: "COONa"}]],
+  "ビニルアルコール": [["CH₂", {t: "CH", b: "=", dn: "OH"}]],
+  "p-ジビニルベンゼン": [["CH₂", {t: "CH", b: "="}, PH, "CH", {t: "CH₂", b: "="}]],
+  "テレフタル酸ジクロリド": [["ClOC", PH, "COCl"]],
+  "アジピン酸ジクロリド": [["ClOC", "(CH₂)₄", "COCl"]],
+  "p-フェニレンジアミン": [["H₂N", PH, "NH₂"]],
+  "尿素": [["H₂N", {t: "C", up: "=O"}, "NH₂"]],
+  "ホルムアルデヒド": [["H", {t: "C", up: "=O"}, "H"]],
+  "グリセリン": [[{t: "CH₂", dn: "OH"}, {t: "CH", dn: "OH"}, {t: "CH₂", dn: "OH"}]],
   "乳酸": [[{t: "CH₃"}, {t: "CH", dn: "OH"}, "COOH"]],
 };
 const polySVG = name => chainSVG(...POLY[name]);

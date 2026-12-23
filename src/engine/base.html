@@ -42,6 +42,7 @@ body{font-family:"Zen Maru Gothic",system-ui,sans-serif;color:var(--ink);
 .formula{font-family:Quicksand,sans-serif;font-size:62px;line-height:1.05;white-space:nowrap;letter-spacing:-.01em}
 .formula.m{font-size:44px}.formula.l{font-size:32px}
 .formula.w{font-size:28px;white-space:normal;text-align:center;line-height:1.25;font-family:"Zen Maru Gothic",Quicksand,sans-serif;font-weight:900}
+.formula.w.s{font-size:21px}
 .formula sub,.formula sup{font-size:.55em}
 .ss{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.55em;line-height:1;margin-left:1px}
 .ss sup,.ss sub{font-size:1em;position:static}.ss sup{transform:translateY(-.3em)}.ss sub{transform:translateY(.3em)}
@@ -76,6 +77,10 @@ body{font-family:"Zen Maru Gothic",system-ui,sans-serif;color:var(--ink);
 .choices.multi .ch.sel{background:#e6f0ff;box-shadow:0 5px 0 #9cc0ff}.choices.multi .ch.sel .box{background:var(--lav);border-color:var(--lav)}
 .choices.multi .ch.right .box{background:var(--mint);border-color:var(--mint)}
 .btn.mgo{max-width:350px;margin-top:12px;background:var(--lav);box-shadow:0 5px 0 #2557c9}
+.choices.pics{max-width:440px}.choices.pics.one{grid-template-columns:1fr;gap:8px}
+.pics .ch{flex-direction:column;justify-content:center;gap:2px;padding:8px 6px;min-height:92px}.pics .ch svg{flex:0 1 auto;max-height:84px}
+.pics.one .ch{min-height:62px;padding:5px 8px}.pics.one .ch svg{max-height:62px}
+.pics .ch small{display:none;font-size:11px}.pics .ch:disabled small{display:block}
 .ch.lg{font-size:15px}.ch.xl{font-size:12.5px;line-height:1.2;padding:13px 8px}
 /* fx */
 .splash{position:fixed;width:30px;height:30px;border-radius:50%;z-index:0;transform:translate(-50%,-50%) scale(0);transition:transform .6s ease-out,opacity .6s}
@@ -184,7 +189,7 @@ body{font-family:"Zen Maru Gothic",system-ui,sans-serif;color:var(--ink);
 .cc{aspect-ratio:auto;min-height:150px}
 .result{max-width:520px}
 .stage:has(> .card + .choices){flex-direction:row;gap:32px}
-.stage:has(> .card + .choices) > .choices{grid-template-columns:1fr;max-width:320px}
+.stage:has(> .card + .choices) > .choices:not(.pics){grid-template-columns:1fr;max-width:320px}
 }
 </style>
 </head>
@@ -348,7 +353,7 @@ async function start(ch) {
     const lv = ch.mix ? Q[idx].d : levelOf(idx, Q.length);   // 配分を変えた単元は、問題の難易度をそのまま Lv に
     if (lv !== lastLv) {
       lastLv = lv;
-      const B = {1:[`Lv.1`, "", "まずは定番から"], 2:[`Lv.2 ⚡`, "p", "ひっかけ問題が混ざるよ"], 3:[`Lv.3 🔥`, "g", "似た色に注意！"]}[lv];
+      const B = {1:[`Lv.1`, "", "まずは定番から"], 2:[`Lv.2 ⚡`, "p", "ひっかけ問題が混ざるよ"], 3:[`Lv.3 🔥`, "g", ch.noSim ? "似たものに注意！" : "似た色に注意！"]}[lv];
       await banner(`<div class="big pop ${B[1]}">${B[0]}</div><div class="sub">${B[2]}</div>`, 1300);
       if (my !== run) return;
     }
@@ -360,23 +365,30 @@ async function start(ch) {
 
 async function banner(html, ms) { $("tint").style.opacity = 0; stage.innerHTML = `<div class="banner">${html}</div>`; SE.lv(); await sleep(ms); }
 
+// 構造式の絵：q.img は文字列か、出題のときに描く関数（起動を軽くするため）
+const qImg = q => typeof q.img === "function" ? q.img() : q.img || "";
+// 選択肢が構造式の問題（q.pic）：単元の pic(名前) で描く。答えたあとに名前も出す。横に長い構造式があるときは1列
+function picChoices(opts) {
+  const S = opts.map(o => cur.pic(o)), long = S.some(v => +(v.match(/viewBox="\S+ \S+ (\d+)/) || [])[1] > 215);
+  return `<div class="choices pics ${long ? "one" : ""}">${opts.map((o, i) => `<button class="ch" data-c="${o}">${S[i]}<small>${o}</small></button>`).join("")}</div>`;
+}
 function ask(q, lv, my) {
   return new Promise(resolve => {
     $("tint").style.opacity = 0;
     const last = idx === Q.length - 1;
     const opts = q.opts ? shuffle([q.c, ...shuffle(q.opts.filter(o => o !== q.c)).slice(0, 3)]) : choices(q, lv, cur.allow);
     const LIMIT = AUTO ? 3200 : 10500;
-    const LIM = LIMIT * (q.img ? 1.6 : 1);   // 構造式を読む問題は時間を長めに
+    const LIM = LIMIT * (q.img || q.pic ? 1.6 : 1);   // 構造式を読む問題は時間を長めに
     stage.innerHTML = `
       <div class="card lv${lv} flip" id="card">
         <div class="ribbon ${last ? "last" : "l" + lv}">${last ? "LAST 👑" : "Lv." + lv}</div>
         <div class="prompt">${q.ask || pickOne(cur.prompts || [cur.prompt])}</div>
         <div class="formula ${q.sz || ""}">${q.fm}</div>
         <div class="nm">${q.nm}</div>
-        ${q.img ? `<div class="qimg">${q.img}</div>` : `<div class="qm pop">?</div>`}
+        ${q.img ? `<div class="qimg">${qImg(q)}</div>` : `<div class="qm pop">?</div>`}
         <div class="timer"><i id="tb"></i></div>
       </div>
-      ${AUTO ? "" : `<div class="choices">${opts.map(o => `<button class="ch ${o.length > 9 ? "xl" : o.length > 5 ? "lg" : ""}" data-c="${o}">${cur.icon ? cur.icon(o) : drop(o, 20)}${o}</button>`).join("")}</div>`}`;
+      ${AUTO ? "" : q.pic ? picChoices(opts) : `<div class="choices">${opts.map(o => `<button class="ch ${o.length > 9 ? "xl" : o.length > 5 ? "lg" : ""}" data-c="${o}">${cur.icon ? cur.icon(o) : drop(o, 20)}${o}</button>`).join("")}</div>`}`;
     $("tb").animate([{transform:"scaleX(1)"},{transform:"scaleX(0)"}], {duration: LIM, fill:"forwards"});
     let done = false, tid;
     const finish = async (pick, el) => {
@@ -414,7 +426,7 @@ function askMulti(q, lv, my) {
         <div class="prompt">${q.ask || "あてはまるものを すべて えらぶ"}</div>
         <div class="formula ${q.sz || ""}">${q.fm}</div>
         <div class="nm">${q.nm}</div>
-        ${q.img ? `<div class="qimg">${q.img}</div>` : `<div class="qm pop">?</div>`}
+        ${q.img ? `<div class="qimg">${qImg(q)}</div>` : `<div class="qm pop">?</div>`}
         <div class="timer"><i id="tb"></i></div>
       </div>
       ${AUTO ? "" : `<div class="choices multi">${opts.map(o => `<button class="ch ${o.length > 9 ? "xl" : o.length > 5 ? "lg" : ""}" data-c="${o}"><span class="box"></span>${o}</button>`).join("")}</div>
@@ -478,7 +490,7 @@ function reveal(q, ok) {
   card.className = `card ${lv} flip`;
   card.innerHTML = `
     <div class="res pop ${ok ? "ok" : "ng"}">${AUTO ? "正解！" : ok ? "せいかい！" : "おしい…！"}</div>
-    <div class="small-f">${q.fm}</div><div class="small-n">${q.nm}</div>${q.img ? `<div class="qimg sm">${q.img}</div>` : ""}
+    <div class="small-f">${q.pic && q.fm === q.c ? "" : q.fm}</div><div class="small-n">${q.nm}</div>${q.img || q.pic ? `<div class="qimg sm">${q.pic ? cur.pic(q.c) : qImg(q)}</div>` : ""}
     <div class="ansrow">${illust(q.k || cur.kind, q.c)}<div class="cw pop ${q.c.length >= 8 ? "xxs" : q.c.length >= 4 ? "xs" : q.c.length >= 2 ? "s" : ""}" style="--hl:${HEX[q.c] || !(q.c in HEX) ? pastel(q.c) : "#e9eef7"}"><span>${q.c}</span></div></div>
     ${q.hint ? `<div class="hint">💡 ${q.hint}</div>` : ""}`;
 }
@@ -628,7 +640,7 @@ function swipeQ(_, q, lv, last, my) {
 }
 
 function summaryTable() {
-  return `<table class="sum">${Q.map((q, i) => i >= got.length ? "" : `<tr><td>${i + 1}</td><td>${q.nm} <span style="font-family:Quicksand">${q.fm}</span></td>
+  return `<table class="sum">${Q.map((q, i) => i >= got.length ? "" : `<tr><td>${i + 1}</td><td>${q.nm} <span style="font-family:Quicksand">${q.pic && q.fm === q.c ? "名前 → 構造式" : q.fm || (q.nm ? "" : "構造式 → 名前")}</span></td>
     <td class="m" style="color:${q.ans ? SWOPT(q.ans).col : "var(--ink)"}">${q.ans ? q.ans : drop(q.c, 13).replace("<svg", `<svg style="vertical-align:-2px;margin-right:3px"`) + q.c}</td><td class="mk" style="color:${got[i] ? "var(--mint)" : "var(--pink)"}">${AUTO ? "" : got[i] ? "○" : "×"}</td></tr>`).join("")}</table>`;
 }
 

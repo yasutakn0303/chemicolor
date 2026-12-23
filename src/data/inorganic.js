@@ -213,7 +213,7 @@ function smellArt(c) {
     ${none ? `<text x="48" y="20" text-anchor="middle" font-size="16" fill="#9fb0cc" font-weight="900">においなし</text>`
       : `<path d="M30 22 q6 -8 0 -16 M48 22 q6 -8 0 -16 M66 22 q6 -8 0 -16" stroke="${s.c}" stroke-width="4" fill="none" stroke-linecap="round"/>`}</svg>`;
 }
-CH.push({id:"smell", no:"♯7", title:"気体・物質のにおい", em:"👃", kind:"smell", isNew:1, prompt:"どんなにおい？", prompts:["どんなにおい？","においは？","においを答えよ！"],
+CH.push({id:"smell", no:"♯7", title:"気体・物質のにおい", em:"👃", kind:"smell", prompt:"どんなにおい？", prompts:["どんなにおい？","においは？","においを答えよ！"],
   bg:"#efe3ff", allow:Object.keys(SMELL), cap:{"刺激臭":3, "無臭":3}, noSim:1,
   icon:o => `<span style="font-size:18px">${SMELL[o].e}</span>`, art:smellArt, tints:Object.fromEntries(Object.entries(SMELL).map(([k, v]) => [k, v.t])),
   q:[
@@ -248,7 +248,7 @@ const bottle = ({body = "#fff", liq = null, cap = "none", lid = null, mark = ""}
   ${liq ? `<path d="M11.3 26 H36.7 V42 Q36.7 43.7 35 43.7 H13 Q11.3 43.7 11.3 42 Z" fill="${liq}" opacity=".8"/>` : ""}
   ${cap === "rubber" ? `<rect x="17" y="2" width="14" height="8" rx="2" fill="#2b2b33"/>` : cap === "glass" ? `<path d="M19 9 H29 L27 2 H21 Z" fill="#e6f0ff" stroke="#22314f" stroke-width="2"/>` : cap === "lid" ? `<rect x="16" y="2" width="16" height="7" rx="2" fill="${lid || "#22314f"}"/>` : ""}
   ${mark}</svg>`;
-CH.push({id:"store", no:"♯8", title:"試薬の保存方法：どっち？", em:"🧴", mode:"swipe", isNew:1, prompt:"保存方法は？", bg:"#fff0c2", cap:{},
+CH.push({id:"store", no:"♯8", title:"試薬の保存方法：どっち？", em:"🧴", mode:"swipe", prompt:"保存方法は？", bg:"#fff0c2", cap:{},
  swipe:{title:"保存方法どっち？", big:"保存方法<br>どっち？", note:"保存方法を選ぶ",
    opts:{
      "石油中":{col:"#ff8a3d", icon:bottle({liq:"#ffd36e", cap:"lid"})}, "水中":{col:"#3d7cff", icon:bottle({liq:"#9cc6ff", cap:"lid"})},
@@ -295,7 +295,7 @@ const factoryArt = () => `<svg width="96" height="96" viewBox="0 0 96 96">
   <path d="M10 84 V44 L32 56 V44 L54 56 V44 L76 56 V20 H86 V84 Z" fill="#e6ecf5" stroke="#6b7a99" stroke-width="3" stroke-linejoin="round"/>
   <rect x="20" y="66" width="10" height="10" fill="#ffc93c"/><rect x="42" y="66" width="10" height="10" fill="#ffc93c"/><rect x="64" y="66" width="10" height="10" fill="#ffc93c"/>
   <circle cx="80" cy="12" r="5" fill="#c9d6ea"/><circle cx="88" cy="5" r="3.5" fill="#c9d6ea"/></svg>`;
-CH.push({id:"cat", no:"♯9", title:"工業的製法", em:"🏭", kind:"ind", isNew:1, prompt:"答えは？", bg:"#e6ecf5", cap:{}, noSim:1,
+CH.push({id:"cat", no:"♯9", title:"工業的製法", em:"🏭", kind:"ind", prompt:"答えは？", bg:"#e6ecf5", cap:{}, noSim:1,
   icon:o => CATCOL[o] ? drop(CATCOL[o], 20) : `<span style="font-size:16px">🏭</span>`,
   art:c => CATCOL[c] ? illust("solid", CATCOL[c]) : factoryArt(),
   q:[
