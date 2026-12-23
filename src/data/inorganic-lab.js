@@ -157,9 +157,9 @@ const RECIPES = [
 // ラボ専用バッジ（この版だけの目標）
 const LAB_BADGES = [
   {id:"lime",    e:"🫧", nm:"石灰水マスター", tx:"CaCO₃ を合成", test:p => p.made.CaCO3},
-  {id:"haber",   e:"🏭", nm:"ハーバー・ボッシュ", tx:"アンモニアを合成",   test:p => p.made.NH3},
-  {id:"contact", e:"🟡", nm:"接触法マスター", tx:"硫酸を合成",         test:p => p.made.H2SO4},
-  {id:"ostwald", e:"🟠", nm:"オストワルト法", tx:"硝酸を合成",         test:p => p.made.HNO3},
+  {id:"haber",   e:"🏭", nm:"ハーバー・ボッシュ", tx:"ハーバー・ボッシュ法でアンモニアを合成",   test:p => p.recipes && p.recipes.r4},
+  {id:"contact", e:"🟡", nm:"接触法マスター", tx:"接触法で硫酸を合成",         test:p => p.recipes && p.recipes.r31},
+  {id:"ostwald", e:"🟠", nm:"オストワルト法", tx:"オストワルト法で硝酸を合成",         test:p => p.recipes && p.recipes.r32},
   {id:"agx",     e:"📷", nm:"ハロゲン化銀",   tx:"AgCl・AgBr・AgI を合成", test:p => p.made.AgCl && p.made.AgBr && p.made.AgI},
   {id:"iron",    e:"🔩", nm:"鉄の化学",       tx:"FeCl₂・FeCl₃・Fe(OH)₃ を合成", test:p => p.made.FeCl2 && p.made.FeCl3 && p.made.FeOH3},
   {id:"copper",  e:"🔵", nm:"銅の七変化",     tx:"CuO・CuSO₄・五水和物・Cu(OH)₂・深青色の錯イオンを合成",

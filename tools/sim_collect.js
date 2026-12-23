@@ -21,7 +21,7 @@ ${FIELDS_SRC.map(([id, f, lab]) => `FIELDS.push((() => {\n${read(`data/${f}.js`)
 return {id:"${id}", name:"${id}", APP, CH, METH, MATS, PROD, RECIPES, LAB_TABS, STARTER, LAB_BADGES, POOL_FROM: typeof POOL_FROM === "undefined" ? [] : POOL_FROM};})());`).join("\n")}
 let APP = {...FIELDS[0].APP, saveKey:"x"}, CH, METH;
 ${read("engine/lab-core.js")}
-return {FIELDS, planNeed, needNow, totalNeed, dropHelp, loginHelp, pull, ensureInv, giveNeeded, setField, GACHA_COST, PER_PULL, GOAL_LAPS, GOAL_DAYS, loginCoins, runCoins, helpField, LAB_FIELDS};`;
+return {FIELDS, planNeed, needNow, totalNeed, loginHelp, pull, ensureInv, giveNeeded, setField, GACHA_COST, PER_PULL, loginCoins, runCoins, LAB_FIELDS};`;
 const L = new Function(code)();
 const {FIELDS} = L;
 
@@ -57,7 +57,6 @@ function playRun(p, F) {
   const x = Math.random(), r = x < .3 ? "S" : x < .8 ? "A" : "B";
   p.coins += L.runCoins(1800, r);
   for (let i = 0; i < {S:8, A:5, B:3}[r]; i++) { const m = L.pull(null, F); p.inv[m.k] = (p.inv[m.k] || 0) + 1; }
-  const HF = L.helpField(p, F), h = L.dropHelp(F.hasLab ? F : HF); L.giveNeeded(p, HF, r === "S" ? h : 0);
   gacha(p, F); craftAll(p);
 }
 function login(p, day) {
@@ -83,7 +82,7 @@ for (let t = 0; t < N; t++) {
   daily.push(day);
 }
 console.log(`目標：遊ぶだけならクリア 約30 回（全単元を約1周） ／ 毎日ログインで 3〜5 週`);
-L.LAB_FIELDS.forEach(F => console.log(`  ${F.id}: レシピ ${F.RECIPES.length}・単元 ${F.CH.length}・必要な素材 ${L.totalNeed(F)} 枚 → クリア1回のおたすけ ${L.dropHelp(F)} 枚`));
+L.LAB_FIELDS.forEach(F => console.log(`  ${F.id}: レシピ ${F.RECIPES.length}・単元 ${F.CH.length}・必要な素材 ${L.totalNeed(F)} 枚`));
 console.log(`  ログイン1日のおたすけ ${L.loginHelp()} 枚`);
 const units = FIELDS.reduce((a, F) => a + F.CH.length, 0);
 console.log(`① 遊ぶだけ　　　　：平均 ${avg(laps)} 回クリア（全${units}単元の約 ${(avg(laps) / units).toFixed(1)} 周）`);

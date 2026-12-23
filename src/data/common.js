@@ -12,7 +12,6 @@ const fx = (b, sub, sup) => `${b}<span class="ss"><sup>${sup}</sup><sub>${sub}</
 
 Object.assign(HEX, {"銀白":"#dfe3ea", "赤銅":"#c4683c", "灰":"#9aa0a8", "銀":"#c9ced8", "橙黄":"#ffa62b"});
 FAM.gray = ["銀","灰"]; FAM.yellow.push("橙黄");
-const keyOf = q => q.ans || q.c;
 function buildQ(ch) {
   if (ch.swipe) {
     const boss = pickOne(ch.q.filter(x => x.boss)), gs = new Set([boss.g]);  // ボスは候補から毎回ランダム

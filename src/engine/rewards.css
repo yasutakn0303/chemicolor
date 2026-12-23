@@ -32,8 +32,6 @@
 .st .rr{position:absolute;top:2px;right:4px;font-family:Quicksand;font-size:9px;color:var(--pink)}
 .st.no{color:#c9d6ea;font-size:20px;display:grid;place-items:center}
 .gacha{text-align:center;margin:6px 0 14px}
-.capsule{font-size:70px;display:inline-block}
-.capsule.shake{animation:wob .25s 4}
 .rw{background:#f6f8fc;border-radius:16px;padding:10px 12px;margin:10px 0;text-align:left;font-size:14px;line-height:1.7}
 .rw b{font-family:Quicksand}
 .newrec{display:inline-block;background:var(--pink);color:#fff;font-family:Quicksand;padding:3px 12px;border-radius:999px;animation:wob .5s 2;margin:4px 0}
@@ -52,9 +50,7 @@
 .lmsg{min-height:20px;font-size:13px;font-weight:900;color:var(--pink);text-align:center;margin:6px 0}
 .sec{font-weight:900;font-size:14px;margin:12px 0 6px;border-left:5px solid var(--sun);padding-left:8px}
 .recipes{display:flex;flex-direction:column;gap:5px}
-.rc{background:#f6f8fc;border-radius:12px;padding:6px 10px;font-size:14px;font-family:Quicksand,"Zen Maru Gothic";font-weight:700}
-.rc small{display:block;font-size:11px;color:var(--sub);font-family:"Zen Maru Gothic"}
-.rc.ok{background:#e3f8f1}.rc sub,.eqbig sub{font-size:.65em}
+.eqbig sub{font-size:.65em}
 .eqbig{font-family:Quicksand;font-size:20px;margin:10px 0 4px}
 /* ===== 演出 ===== */
 .fx{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
@@ -84,9 +80,7 @@
 .fx.drop .ings{transform:translateY(120px) scale(.2);opacity:0}
 .flaskfx{filter:drop-shadow(0 0 16px #fff6)}
 .flaskfx #liq{transition:fill 1s, y 1s}
-.fx.boil .flaskfx{animation:wob .25s infinite}
 .flaskfx #bub circle{opacity:0}
-.fx.boil .flaskfx #bub circle{animation:bub 1s ease-in infinite}
 @keyframes bub{0%{opacity:.9;transform:translateY(0)}100%{opacity:0;transform:translateY(-60px)}}
 .res-box{position:relative;max-height:88vh;overflow:auto}
 .newtag{position:absolute;top:-6px;left:-6px;background:var(--pink);color:#fff;padding:4px 12px;border-radius:10px;transform:rotate(-10deg);font-size:18px}
@@ -97,8 +91,6 @@
 .det ul{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}
 .sub2{font-size:13px;font-weight:700;color:var(--sub)}
 .bonus{font-weight:900;margin-top:4px}
-.rc{border:none;text-align:left;font:inherit;color:var(--ink);cursor:default}
-.rc.ok{cursor:pointer}.rc.short{opacity:.6}
 .sec small{font-weight:500;color:var(--sub);font-size:11px}
 /* 分野タブ（無機・有機・高分子） */
 .ftabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
@@ -146,16 +138,9 @@
 .fx.on .fireS{opacity:1;animation:fireS .15s ease-in-out infinite alternate}
 @keyframes fireS{from{transform:scale(.9)}to{transform:scale(1.25)}}
 .fx.react .fireS path:first-child{fill:#ff6b5b}
-.sc-chain .bead{transition:transform .8s cubic-bezier(.3,1.4,.5,1)}
-.sc-chain .bead{transform:translate(calc((var(--i) - 2.5) * 14px),calc((var(--i) % 2 - .5) * 70px))}
-.fx.react .sc-chain .bead{transform:none}
-.sc-chain .link{stroke-dasharray:140;stroke-dashoffset:140;transition:stroke-dashoffset .6s .1s}
-.fx.react .sc-chain .link{stroke-dashoffset:0}
-.sc-chain .link{order:-1}
 .fx.shake .flaskfx{animation:wob .12s infinite}
 /* ヒント */
 .hbtn{display:inline-block;margin-top:4px;border:2px solid var(--sun);background:#fff9e6;color:var(--ink);border-radius:999px;font:inherit;font-weight:900;font-size:12px;padding:3px 10px;cursor:pointer}
-.rc.hinted{background:#fff9e6}
 .btoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;
   border:3px solid var(--sun);border-radius:18px;padding:10px 18px;font-size:16px;text-align:center;line-height:1.5;box-shadow:0 6px 0 #0004;animation:bounce .6s cubic-bezier(.2,1.8,.4,1)}
 /* 合成ラボ：見やすい素材一覧 */
@@ -185,7 +170,7 @@
 .routes{text-align:left;margin-top:8px;padding:8px 10px;border-radius:12px;background:#f3f7fd;font-size:13px;line-height:1.7}
 .routes small{color:var(--sub)}.routes .me{font-weight:900;color:var(--ink)}
 .tdbg{border:0;background:none;font:inherit;font-size:11px;color:#a9b6cc;padding:6px 10px;cursor:pointer}
-/* ガチャ演出（3パターン）。.go で最後の「はじける」動き */
+/* ガチャ演出。.go で最後の「はじける」動き */
 .fx.go .orb{animation:none;transform:scale(1.6);opacity:0;transition:transform .45s ease-in,opacity .45s ease-in}
 .gstage{position:relative;width:220px;height:220px;display:flex;align-items:center;justify-content:center}
 .gtube{font-size:104px;animation:gshake .16s ease-in-out infinite alternate;filter:drop-shadow(0 0 18px #fff8)}
@@ -212,8 +197,8 @@
 /* 素材リスト：検索・たたむ・小さく表示 */
 .lsearch{display:flex;gap:6px;margin-bottom:8px}.lsearch .inp{flex:1;margin:0;font-size:15px;padding:8px 12px}
 .lmini{flex:none;border:2px solid #c9d6ea;background:#fff;border-radius:12px;font:inherit;font-weight:900;font-size:12px;padding:0 10px;cursor:pointer;color:var(--ink)}
-.tog{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:#f3f7fd;border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;font-weight:900;font-size:13px;color:var(--ink)}
-.tog span{font-size:11px;color:var(--sub)}
+.sub3.tog{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:#f3f7fd;border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;font-weight:900;font-size:13px;color:var(--ink)}
+.sub3.tog span{font-size:11px;color:var(--sub)}
 .lsec > .stk{display:none;margin-top:6px}.lsec.open > .stk{display:grid}
 .stk.big.mini{grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:5px}
 .stk.big.mini .st{min-height:52px;padding:5px 2px 4px;font-size:9px}

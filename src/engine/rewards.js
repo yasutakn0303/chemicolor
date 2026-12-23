@@ -1,8 +1,40 @@
 // ================= ランキング＆報酬 =================
 const SAVE_KEY = APP.saveKey;
-let S = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || null; } catch (e) { return null; } })() || {players:{}, rank:{}, cur:null};
-const saveS = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
+// 予備（-bak）：起動のたびに、読めた記録の写しを残す。本体が読めない・ないときは予備から戻し、読めなかった中身は -broken に残す
+const BAK_KEY = SAVE_KEY + "-bak";
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+const parseSave = raw => { try { const o = JSON.parse(raw); return o && o.players ? o : null; } catch (e) { return null; } };
+let lastRaw = lsGet(SAVE_KEY);   // この画面が最後に読み書きした中身（ちがっていれば、ほかの画面が書きこんだ）
+let S = parseSave(lastRaw);
+if (S) lsSet(BAK_KEY, lastRaw);
+else { if (lastRaw) lsSet(SAVE_KEY + "-broken", lastRaw); S = parseSave(lsGet(BAK_KEY)) || {players:{}, rank:{}, cur:null}; }
+S.rank = S.rank || {};
 const P = () => S.players[S.cur];
+// ほかのタブ・画面が書いた記録を取りこむ（古い画面が、あとから登録した人の記録を消さないように）。
+// keep：この画面のほうが新しいプレイヤー（保存の直前は、今遊んでいる人）
+function syncS(keep) {
+  const raw = lsGet(SAVE_KEY); if (!raw || raw === lastRaw) return;
+  const o = parseSave(raw); if (!o) return;
+  lastRaw = raw;
+  Object.entries(o.players).forEach(([n, q]) => { const p = S.players[n];
+    if (!p) S.players[n] = q;
+    else if (n !== keep) { Object.keys(p).forEach(k => delete p[k]); Object.assign(p, q); } });   // 中身だけ入れかえる（開いている画面の p もそのまま使える）
+  Object.entries(o.rank || {}).forEach(([id, L]) => { const seen = new Set();
+    S.rank[id] = [...(S.rank[id] || []), ...L].filter(e => { const k = `${e.n}|${e.s}|${e.d}`; return !seen.has(k) && seen.add(k); }).sort((a, b) => b.s - a.s).slice(0, 30); });
+}
+let saveWarned = false;
+function saveS() {
+  syncS(S.cur); const raw = JSON.stringify(S);
+  if (lsSet(SAVE_KEY, raw)) { lastRaw = raw; return; }
+  if (saveWarned) return; saveWarned = true;   // 保存できない端末・設定では、だまって消えないように1回だけ知らせる
+  const d = document.createElement("div"); d.className = "btoast"; d.textContent = "⚠️ この端末では記録を保存できません（空き容量・プライベートブラウズを確かめてね）";
+  document.body.appendChild(d); setTimeout(() => d.remove(), 8000);
+}
+// ほかのタブが保存したとき・この画面にもどったときに、最新の記録にそろえる
+addEventListener("storage", e => { if (e.key === SAVE_KEY) syncS(); });
+const onShow = () => { if (document.visibilityState !== "visible") return; if (lsGet(SAVE_KEY)) syncS(); else if (Object.keys(S.players).length) saveS(); };
+document.addEventListener("visibilitychange", onShow); addEventListener("pageshow", onShow);
 
 // --- 以前の「有機版」（別ファイル）の記録を、総合版に一度だけ引き継ぐ（元の記録は消さない）
 (function mergeOrganic() {
@@ -90,7 +122,6 @@ function hudOn() {
   $("hud").textContent = AUTO ? "" : "0 pt";
 }
 
-// --- バッジ
 // --- バッジ（cat：マイページでの見出し）。test があるものは、記録を見て自動で判定する（autoBadges）
 //     test がないものは、クリアした瞬間の出来事で判定する（finishRun など）
 const madeN = p => Object.keys(p.made || {}).length;
@@ -202,8 +233,7 @@ function rewardPanel(R) {
     <div class="rw">
       🏆 この端末のランキング <b>${R.pos}位</b>${isReg(S.cur) ? "" : `<small>（合言葉を登録すると表示）</small>`}<br>
       🪙 コイン <b>+${R.coins}</b>（所持 ${p.coins}）<br>
-      🧪 素材ドロップ <b>${R.mats.got.map(m => m.nm).join("・")}</b><br>
-      ${R.mats.help.length ? `🤝 おたすけ素材 <b>${R.mats.help.map(m => m.nm).join("・")}</b>（まだ作っていないレシピ用）<br>` : ""}
+      🧪 素材ドロップ <b>${R.mats.map(m => m.nm).join("・")}</b><br>
       　→ 合成ラボで使おう<br>
       ⭐ EXP <b>+${pts}</b>${R.lvUp ? `　<span style="color:var(--pink);font-weight:900">レベルアップ！ Lv.${R.lvUp}</span>` : ""}
       ${R.badges.length ? `<br>🎖️ 新しいバッジ：${R.badges.map(b => `<b>${b.e}${b.nm}</b>`).join("、")}` : ""}
@@ -262,7 +292,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 
 // ================= プレイヤー登録（ニックネーム＋4けたの合言葉） =================
 function nameEntry(msg = "") {
-  run++; $("hdr").style.display = "none"; $("tint").style.opacity = 0;
+  run++; $("hdr").style.display = "none"; $("tint").style.opacity = 0; syncS();
   const names = Object.keys(S.players);
   stage.innerHTML = `<div class="panel" style="text-align:center">
     <div class="logo pop" style="font-size:32px">ケミカラ！</div>
@@ -292,7 +322,7 @@ function regEntry(msg = "") {
     <button class="btn sub" id="bk">もどる</button></div>`;
   $("bk").onclick = () => nameEntry();
   $("ok").onclick = () => {
-    const n = $("nmIn").value.trim().slice(0, 8), a = $("pin1").value, b = $("pin2").value;
+    syncS(); const n = $("nmIn").value.trim().slice(0, 8), a = $("pin1").value, b = $("pin2").value;
     const err = !n ? "ニックネームを入れてね" : S.players[n] ? "その名前はこの端末で使われています" : !pinOk(a) ? "合言葉は4けたの数字にしてね" : a !== b ? "合言葉が一致しません" : "";
     if (err) { $("rmsg").textContent = err; SE.ng(); return; }
     newPlayer(n, a); menu();
@@ -338,7 +368,7 @@ function loginEntry(msg = "") {
     <button class="btn" id="lgOk">ログイン</button><button class="btn sub" id="lgBk">もどる</button></div>`;
   $("lgName").focus(); $("lgBk").onclick = () => nameEntry();
   const go = () => {
-    const typed = $("lgName").value.trim(), a = $("lgPin").value.normalize("NFKC").trim();
+    syncS(); const typed = $("lgName").value.trim(), a = $("lgPin").value.normalize("NFKC").trim();
     if (!typed) { $("lgMsg").textContent = "ニックネームを入れてね"; return; }
     // 大文字・小文字、全角・半角、前後の空白のちがいは同じ名前とみなす（iPad は先頭を自動で大文字にすることがある）
     const n = S.players[typed] ? typed : Object.keys(S.players).find(k => normName(k) === normName(typed));
@@ -522,7 +552,7 @@ function gacha() {
     <div class="gacha"><div class="machine" id="cap">🫧</div></div>
     <div class="coin" style="margin-bottom:6px">所持 🪙 <span id="cn">${p.coins}</span></div>
     <div style="display:flex;gap:8px"><button class="btn" id="p1">1回（🪙${GACHA_COST}）</button><button class="btn" id="p10" style="background:var(--lav);box-shadow:0 5px 0 #2557c9">10連（🪙${GACHA_COST * 10}）</button></div>
-    <div style="font-size:11px;color:var(--sub);margin-top:8px">1枚ごとの確率：N 70%・R 22%・SR 7.9%・<b style="color:#d4a017">SSR 0.1%</b>（合成経路の終わりの物質がいきなり出る！）　／　10連はSR以上 1枚確定！</div>
+    <div style="font-size:11px;color:var(--sub);margin-top:8px">1枚ごとの確率：N 70%・R 22%・SR 7.9%・<b style="color:#d4a017">SSR 0.1%</b>（合成経路の終わりの物質がいきなり出る！）　／　10連はSR以上 1枚確定！　／　レシピでたくさん使う素材ほど出やすい</div>
     <button class="btn sub" id="lb">⚗️ 合成ラボへ</button>
     <button class="btn sub" id="bk">メニューへ</button></div>`;
   $("bk").onclick = toMenu; $("lb").onclick = () => lab();
@@ -579,7 +609,7 @@ async function superFx(fx, got, wait) {
 async function gachaFx(got) {
   const sr = got.some(m => rarAtLeast(m.r, "SR")), rr = got.some(m => m.r === "R"), ssr = got.some(m => m.r === "SSR");
   const fx = document.createElement("div"); fx.className = "fx " + (sr ? "gold" : rr ? "blue" : "");
-  // 演出は3パターンからランダム：カプセル・フラスコ・原子
+  // 演出は GACHA_FX からランダム
   const pat = GACHA_FX[Math.floor(Math.random() * GACHA_FX.length)];
   fx.innerHTML = `${pat.html}<div class="fxt">${sr ? pat.sr : pat.tx}</div><div class="fx-skip">タップでスキップ</div>`;
   document.body.appendChild(fx);
@@ -836,13 +866,12 @@ async function mix(fixed) {
   if (!canMake(p, r)) { SE.ng(); return lab(`🤏 材料が足りない：${needText(r)} が必要（係数の数だけカードを使う）`); }
   const used = {...r.inp};
   Object.entries(r.inp).forEach(([k, n]) => p.inv[k] -= n);
-  Object.entries(r.out).forEach(([k, n]) => { p.inv[k] = (p.inv[k] || 0) + n; p.made[k] = (p.made[k] || 0) + n; });
+  Object.entries(r.out).forEach(([k, n]) => { p.inv[k] = (p.inv[k] || 0) + n; if (!isCat(r, k)) p.made[k] = (p.made[k] || 0) + n; });   // 触媒はもどるだけなので「つくった」に数えない
   const first = !p.recipes[r.id]; p.recipes[r.id] = today();
   p.crafts = (p.crafts || 0) + 1; if (first && !(p.hints && p.hints[r.id])) p.selfFound = (p.selfFound || 0) + 1;
   const fb = FIND_BONUS[r.rar];   // はじめての発見ボーナス：レア度が高いほど多い
   if (first) { p.coins += fb; p.earned += fb; }
-  const ids = ["craft1"]; if (PROD.filter(x => p.made[x.k]).length >= 10) ids.push("craft10");
-  if (RECIPES.every(x => p.recipes[x.id])) ids.push("craftAll");
+  const ids = ["craft1"];
   LAB_BADGES.forEach(b => { if (b.test(p, r)) ids.push(b.id); });
   const b = [...unlock(ids), ...autoBadges()]; saveS(); slot = {};
   await mixFx(r, used, first);

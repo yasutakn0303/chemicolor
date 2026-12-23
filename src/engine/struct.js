@@ -194,8 +194,41 @@ function benzSVG(subs = {}, sat = false) {
   });
   return svWrap(body, x0 - 3, y0 - 3, x1 + 3, y1 + 3);
 }
+// ナフタレン環（1位＝右の環の上の頂点、2位＝その右どなり）
+function naphSVG(subs = {}) {
+  const r = 16, h = r * Math.sqrt(3) / 2, ring = cx => [0, 1, 2, 3, 4, 5].map(i => [cx + r * Math.sin(i * Math.PI / 3), -r * Math.cos(i * Math.PI / 3)]);
+  const A = ring(h), B = ring(-h), all = P => P.map((p, i) => svLine(...p, ...P[(i + 1) % 6])).join("");
+  const dbl = (P, i, cx) => { const q = ([x, y]) => [cx + (x - cx) * .74, y * .74]; return svLine(...q(P[i]), ...q(P[(i + 1) % 6])); };   // 内側の線＝二重結合
+  let body = all(A) + all(B) + dbl(A, 0, h) + dbl(A, 2, h) + dbl(A, 4, h) + dbl(B, 5, -h) + dbl(B, 3, -h), x0 = -2 * h - 3, x1 = 2 * h + 3, y0 = -r - 3;
+  if (subs[1]) { const w = svWidth(subs[1], 13); body += svLine(h, -r, h, -r - 10) + svText(h - 5, -r - 15, subs[1], 13, "start"); x1 = Math.max(x1, h - 5 + w); y0 = -r - 30; }
+  if (subs[2]) { const [x, y] = A[1], w = svWidth(subs[2], 13); body += svLine(x, y, x + 9, y - 5) + svText(x + 12, y - 2, subs[2], 13, "start"); x1 = Math.max(x1, x + 12 + w); }
+  return svWrap(body, x0 - 3, y0 - 3, x1 + 3, r + 5);
+}
+// C=C のまわりの置換基の向き（シス・トランス）：[左上, 右上, 左下, 右下]
+function cisTransSVG(t) {
+  const w = Math.max(...t.map(x => svWidth(x))), d = 10, ex = 13;
+  let body = svText(-13, 5.5, "C") + svText(13, 5.5, "C") + svLine(-5, -3, 5, -3) + svLine(-5, 3, 5, 3);
+  t.forEach((x, i) => { const sx = i % 2 ? 1 : -1, sy = i < 2 ? -1 : 1;
+    body += svLine(sx * 19, sy * 9, sx * (19 + d), sy * 20) + svText(sx * (16 + ex), sy * 29 + 5, x, 16, sx > 0 ? "start" : "end"); });
+  return svWrap(body, -32 - w, -42, 32 + w, 42);
+}
+// 五員環の酸無水物（bz：ベンゼン環つき＝無水フタル酸、なし＝無水マレイン酸）
+function anhydrideSVG(bz) {
+  let body = "", x0 = -8;
+  if (bz) { const r = 18, h = r * Math.sqrt(3) / 2, P = [0, 1, 2, 3, 4, 5].map(i => [-h + r * Math.sin(i * Math.PI / 3), -r * Math.cos(i * Math.PI / 3)]);
+    body += P.map((p, i) => svLine(...p, ...P[(i + 1) % 6])).join("");
+    [1, 3, 5].forEach(i => { const q = ([x, y]) => [-h + (x + h) * .74, y * .74]; body += svLine(...q(P[i]), ...q(P[(i + 1) % 6])); }); x0 = -2 * h - 3;
+  } else { body += svText(-2, -13, "CH", 16, "end") + svText(-2, 24, "CH", 16, "end") + svLine(-16, -9, -16, 9) + svLine(-10, -9, -10, 9); x0 = -26; }
+  const s = bz ? 9 : 18, lx = bz ? 0 : 0;
+  body += svLine(lx, -s, 17, -24) + svLine(lx, s, 17, 24) + svText(24, -21, "C") + svText(24, 32, "C") + svLine(31, -21, 42, -8) + svLine(31, 21, 42, 8) + svText(48, 5.5, "O");
+  [-1, 1].forEach(k => { body += svLine(31, k * 28 - 2, 44, k * 34 - 2) + svLine(30, k * 28 + 3, 43, k * 34 + 3) + svText(51, k * 36 + 6, "O"); });
+  return svWrap(body, x0 - 2, -48, 62, 48);
+}
+// エチレンオキシド（三員環）
+function epoxideSVG() { return svWrap(svText(-22, 5.5, "CH₂") + svText(22, 5.5, "CH₂") + svLine(-6, 0, 6, 0) + svText(0, 34, "O") + svLine(-17, 10, -7, 23) + svLine(17, 10, 7, 23), -42, -16, 42, 42); }
 // 合成ラボのデータ STRUCTS の書き方：{c:[…]}＝chainSVG（横に並べる）、{bz:{1:"OH",…}}＝ベンゼン環、{cy:{…}}＝シクロヘキサン環
-function labStructSVG(sp) { return sp.c ? chainSVG(sp.c, {br: false}) : sp.bz ? benzSVG(sp.bz) : sp.cy ? benzSVG(sp.cy, true) : ""; }
+function labStructSVG(sp) { return sp.c ? chainSVG(sp.c, {br: false}) : sp.bz ? benzSVG(sp.bz) : sp.cy ? benzSVG(sp.cy, true)
+  : sp.np ? naphSVG(sp.np) : sp.ct ? cisTransSVG(sp.ct) : "ah" in sp ? anhydrideSVG(sp.ah) : sp.tri ? epoxideSVG() : ""; }
 // カード用：1つの <img> にする（カードがたくさんあっても要素が増えない）。一度つくったら覚えておく
 const STRUCT_URI = {};
 function labStructURI(k, sp) {
