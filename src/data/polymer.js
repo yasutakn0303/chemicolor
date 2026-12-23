@@ -20,8 +20,6 @@ const fiberArt = c => `<svg width="96" height="104" viewBox="0 0 96 104">
   ${[30, 40, 50, 60, 70].map(y => `<path d="M30 ${y} Q48 ${y + 6} 66 ${y}" stroke="#6b7a99" stroke-width="2" fill="none" opacity=".5"/>`).join("")}
   <text x="48" y="60" text-anchor="middle" font-size="22">${FIBER[c] ? FIBER[c].e : ""}</text></svg>`;
 
-const MONO = ["エチレン","プロペン","塩化ビニル","スチレン","酢酸ビニル","アクリロニトリル","メタクリル酸メチル","テトラフルオロエチレン",
-  "イソプレン","1,3-ブタジエン","クロロプレン","ε-カプロラクタム","α-グルコース","β-グルコース","乳酸","アクリル酸ナトリウム","塩化ビニリデン"];
 
 const CH = [
  {id:"poly", no:"♯2", title:"重合の種類：どっち？", em:"⛓️", mode:"swipe", prompt:"どの重合？", bg:"#dcf7ef", cap:{},

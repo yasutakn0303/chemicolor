@@ -54,7 +54,19 @@ function pull(forceR, F = FIELD) {
   const x = Math.random(), r = forceR || (x < RATE.SSR ? "SSR" : x < RATE.SSR + RATE.SR ? "SR" : x < RATE.SSR + RATE.SR + RATE.R ? "R" : "N");
   // SSR は経路の終わりの物質（高分子のようにラボのない分野は、ラボのある分野の SSR から）
   const pool = r === "SSR" ? (F.ssr.length ? F.ssr : F.POOL_FROM.flatMap(id => FIELD_OF[id].ssr)) : F.pool.filter(s => s.r === r);
-  return pool.length ? pool[Math.random() * pool.length | 0] : F.pool[Math.random() * F.pool.length | 0];
+  if (r === "SSR" || !pool.length) return pool.length ? pool[Math.random() * pool.length | 0] : F.pool[Math.random() * F.pool.length | 0];
+  // 同じレア度の中では、レシピでたくさん使う素材ほど出やすい（レシピを増やしても、足りない素材だけが残らないように）
+  const w = matWeight(F); let y = Math.random() * pool.reduce((s, m) => s + w(m.k), 0);
+  for (const m of pool) if ((y -= w(m.k)) < 0) return m;
+  return pool[pool.length - 1];
+}
+// 全レシピを1回ずつ作るのに使う枚数から決める重み（全部の素材に最低 WEIGHT_MIN 枚分の重みがある。最初に1回だけ計算）
+const WEIGHT_MIN = 4, NEED_N = {};
+function matWeight(F) {
+  (F.hasLab ? [F] : F.POOL_FROM.map(id => FIELD_OF[id])).forEach(f => {
+    if (!NEED_N[f.id]) { const c = NEED_N[f.id] = {}; planNeed(f, f.STARTER, {}).forEach(k => c[k] = (c[k] || 0) + 1); } });
+  const src = F.hasLab ? [F.id] : F.POOL_FROM;
+  return k => src.reduce((s, id) => s + (NEED_N[id][k] || 0), WEIGHT_MIN);
 }
 function ensureInv(p, F = FIELD) {
   if (!p.inv) { p.inv = {}; p.made = {}; p.recipes = {}; p.coins = (p.coins || 0) + 300; p.started = {}; }
@@ -88,13 +100,11 @@ function showDetail(k) {
 }
 
 // ================= コンプまでの目安（素材の配り方） =================
-// 「全単元を GOAL_LAPS 周」または「毎日ログインで GOAL_DAYS 日」で、全分野のレシピがそろうように、
-// 未発見のレシピに足りない素材（おたすけ素材）を、クリアごと・ログインごとに配る。
-// 配る枚数はデータから自動で計算するので、レシピや単元を増やしても目安は変わらない。
+// 遊ぶだけなら全単元を約1周でそろう。ログインだけでも 3〜5 週でそろうように、
+// 未発見のレシピに足りない素材（おたすけ素材）をログインで毎日配る（クリアでは配らない）。
+// 配る枚数はデータから自動で計算するので、レシピを増やしても目安は変わらない。
 // 実際のペースは tools/sim_collect.js で確かめられる。
-const GOAL_LAPS = 4, GOAL_DAYS = 28;
-// おたすけ素材：クリアでは配らない（drop を 0 より大きくすると S ランクのときだけ配る。遊ぶだけなら約1周でコンプ）。ログインだけでも 3〜5 週でそろうように、ログインで配る（tools/sim_collect.js で調整した値）
-const HELP = {drop:0, login:.2};
+const GOAL_DAYS = 28, LOGIN_HELP = .2;   // LOGIN_HELP は tools/sim_collect.js で調整した値
 // クリア1回のコイン（スコアとランクで決まる）。単元が増えたらここで調整する
 const RUN_COIN = 4;
 const runCoins = (pts, r) => Math.round(pts / RUN_COIN) + {S:150, A:80, B:30}[r];
@@ -122,23 +132,17 @@ function planNeed(F, inv0, found0) {
 }
 const needNow = (p, F = FIELD) => planNeed(F, p.inv || {}, p.recipes || {});
 const totalNeed = F => F._total ?? (F._total = planNeed(F, F.STARTER, {}).length);
-const dropHelp = F => Math.ceil(totalNeed(F) / (F.CH.length * GOAL_LAPS) * HELP.drop);          // クリア1回あたり
-const loginHelp = () => Math.ceil(LAB_FIELDS.reduce((a, f) => a + totalNeed(f), 0) / GOAL_DAYS * HELP.login); // ログイン1日あたり
+const loginHelp = () => Math.ceil(LAB_FIELDS.reduce((a, f) => a + totalNeed(f), 0) / GOAL_DAYS * LOGIN_HELP); // ログイン1日あたり
 const fieldDone = (p, F) => F.RECIPES.filter(r => p.recipes && p.recipes[r.id]).length;
 const LAB_FIELDS = FIELDS.filter(f => f.hasLab);
-// おたすけ素材を配る分野：ラボのない分野では、未発見のレシピがいちばん多く残っている分野へ
-const helpField = (p, F) => F.hasLab ? F : [...LAB_FIELDS].sort((a, b) => needNow(p, b).length - needNow(p, a).length)[0];
 function giveNeeded(p, F, n) {
   const got = needNow(p, F).slice(0, n);
   got.forEach(k => p.inv[k] = (p.inv[k] || 0) + 1);
   return got.map(k => F.item[k]);
 }
-// クリアの報酬：ランダム素材 ＋ おたすけ素材（未発見レシピに足りないもの）
+// クリアの報酬：ランダム素材
 function dropMats(r) {
   const p = P(); ensureInv(p); const n = {S:8, A:5, B:3}[r], got = [];
   for (let i = 0; i < n; i++) { const m = pull(); p.inv[m.k] = (p.inv[m.k] || 0) + 1; got.push(m); }
-  if (r !== "S" || !HELP.drop) return {got, help: []};
-  const HF = helpField(p, FIELD), h = dropHelp(FIELD.hasLab ? FIELD : HF);
-  const help = giveNeeded(p, HF, h);
-  return {got, help};
+  return got;
 }

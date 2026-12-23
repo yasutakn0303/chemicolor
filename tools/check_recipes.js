@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 合成ラボのレシピ検査：①両辺の原子の数が一致するか ②材料・生成物が登録されているか
-// ③作れない物質がないか ④同じ材料の組み合わせが重複していないか
+// ③作れない物質がないか ④同じ材料の組み合わせがヒント文（条件）で区別できるか
 //   使い方: node tools/check_recipes.js            （src/data/*-lab.js をすべて検査）
 // 高分子のように、ほかの分野の素材を使うファイルもあるので、物質は全ファイルから探す（自分のファイルの定義を優先）。
 const fs = require("fs"), path = require("path");
@@ -50,8 +50,6 @@ for (const l of labs) {
   }
   const outs = new Set(l.R.flatMap(r => Object.keys(r.out)));
   l.P.filter(p => !outs.has(p.k)).forEach(p => errs.push(`作れない物質: ${p.nm}`));
-  const bags = l.R.map(r => JSON.stringify(Object.entries(r.inp).sort()));
-  bags.forEach((b, i) => { if (bags.indexOf(b) !== i) errs.push(`材料の組み合わせが重複: ${l.R[i].id}`); });
   // 合成ラボは係数を選ばないので、材料の種類（キーの組）が同じレシピは「条件を選ぶ」画面になる。ヒント文で区別できるか確かめる
   const sets = {}; l.R.forEach(r => (sets[Object.keys(r.inp).sort().join("+")] = sets[Object.keys(r.inp).sort().join("+")] || []).push(r));
   Object.values(sets).filter(v => v.length > 1).forEach(v => {
